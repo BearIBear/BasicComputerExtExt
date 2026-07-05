@@ -5,6 +5,8 @@
 package ru.ifmo.cs.bcomp;
 
 import java.util.EnumMap;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 import ru.ifmo.cs.components.*;
@@ -61,10 +63,51 @@ public class CPU {
 	private final Condition lockStart = lock.newCondition();
 	private final Condition lockFinish = lock.newCondition();
 
-	private volatile Runnable tickStartListener = null;
-	private volatile Runnable tickFinishListener = null;
-	private volatile Runnable cpuStartListener = null;
-	private volatile Runnable cpuStopListener = null;
+	private final List<Runnable> tickStartListeners = new CopyOnWriteArrayList<Runnable>();
+	private final List<Runnable> tickFinishListeners = new CopyOnWriteArrayList<Runnable>();
+	private final List<Runnable> cpuStartListeners = new CopyOnWriteArrayList<Runnable>();
+	private final List<Runnable> cpuStopListeners = new CopyOnWriteArrayList<Runnable>();
+
+	private volatile Runnable legacyTickStartListener = null;
+	private volatile Runnable legacyTickFinishListener = null;
+	private volatile Runnable legacyCpuStartListener = null;
+	private volatile Runnable legacyCpuStopListener = null;
+
+	private void fireCPUStart() {
+		for (Runnable listener : cpuStartListeners) {
+			try {
+				listener.run();
+			} catch (Throwable t) {
+			}
+		}
+	}
+
+	private void fireCPUStop() {
+		for (Runnable listener : cpuStopListeners) {
+			try {
+				listener.run();
+			} catch (Throwable t) {
+			}
+		}
+	}
+
+	private void fireTickStart() {
+		for (Runnable listener : tickStartListeners) {
+			try {
+				listener.run();
+			} catch (Throwable t) {
+			}
+		}
+	}
+
+	private void fireTickFinish() {
+		for (Runnable listener : tickFinishListeners) {
+			try {
+				listener.run();
+			} catch (Throwable t) {
+			}
+		}
+	}
 
 	private final Thread cpu = new Thread(new Runnable() {
 		@Override
@@ -76,15 +119,13 @@ public class CPU {
 					lockFinish.signalAll();
 					lockStart.await();
 
-					if (cpuStartListener != null)
-						cpuStartListener.run();
+					fireCPUStart();
 
 					if (clock)
 						valves.get(SET_PROGRAM).setValue(1);
 
 					do {
-						if (tickStartListener != null)
-							tickStartListener.run();
+						fireTickStart();
 
 						tick.lock();
 						try {
@@ -93,12 +134,10 @@ public class CPU {
 							tick.unlock();
 						}
 
-						if (tickFinishListener != null)
-							tickFinishListener.run();
+						fireTickFinish();
 					} while (ps.getValue(P.ordinal()) == 1);
 
-					if (cpuStopListener != null)
-						cpuStopListener.run();
+					fireCPUStop();
 				}
 			} catch (InterruptedException e) {
 				return;
@@ -197,7 +236,7 @@ public class CPU {
 		clock1.addDestination(new Not(COML.ordinal(), new Valve(left, DATA_WIDTH, 0, 0, lcom)));
 		// Pass complemented value when COML is on
 		clock1.addDestination(c = new Complement(left, DATA_WIDTH, 0, COML.ordinal(), lcom));
-		valves.put(COMR, c);
+		valves.put(COML, c);
 
 		// Plus 1
 		ValveValue carry = new ValveValue(PLS1.ordinal());
@@ -427,20 +466,80 @@ public class CPU {
 		valves.get(cs).removeDestination(dest);
 	}
 
-	public void setTickStartListener(Runnable tickStartListener) {
-		this.tickStartListener = tickStartListener;
+	public void addTickStartListener(Runnable listener) {
+		if (listener != null)
+			tickStartListeners.add(listener);
 	}
 
-	public void setTickFinishListener(Runnable tickFinishListener) {
-		this.tickFinishListener = tickFinishListener;
+	public void removeTickStartListener(Runnable listener) {
+		if (listener != null)
+			tickStartListeners.remove(listener);
 	}
 
-	public void setCPUStartListener(Runnable cpuStartListener) {
-		this.cpuStartListener = cpuStartListener;
+	public void addTickFinishListener(Runnable listener) {
+		if (listener != null)
+			tickFinishListeners.add(listener);
 	}
 
-	public void setCPUStopListener(Runnable cpuStopListener) {
-		this.cpuStopListener = cpuStopListener;
+	public void removeTickFinishListener(Runnable listener) {
+		if (listener != null)
+			tickFinishListeners.remove(listener);
+	}
+
+	public void addCPUStartListener(Runnable listener) {
+		if (listener != null)
+			cpuStartListeners.add(listener);
+	}
+
+	public void removeCPUStartListener(Runnable listener) {
+		if (listener != null)
+			cpuStartListeners.remove(listener);
+	}
+
+	public void addCPUStopListener(Runnable listener) {
+		if (listener != null)
+			cpuStopListeners.add(listener);
+	}
+
+	public void removeCPUStopListener(Runnable listener) {
+		if (listener != null)
+			cpuStopListeners.remove(listener);
+	}
+
+	@Deprecated
+	public synchronized void setTickStartListener(Runnable tickStartListener) {
+		if (this.legacyTickStartListener != null)
+			removeTickStartListener(this.legacyTickStartListener);
+		this.legacyTickStartListener = tickStartListener;
+		if (tickStartListener != null)
+			addTickStartListener(tickStartListener);
+	}
+
+	@Deprecated
+	public synchronized void setTickFinishListener(Runnable tickFinishListener) {
+		if (this.legacyTickFinishListener != null)
+			removeTickFinishListener(this.legacyTickFinishListener);
+		this.legacyTickFinishListener = tickFinishListener;
+		if (tickFinishListener != null)
+			addTickFinishListener(tickFinishListener);
+	}
+
+	@Deprecated
+	public synchronized void setCPUStartListener(Runnable cpuStartListener) {
+		if (this.legacyCpuStartListener != null)
+			removeCPUStartListener(this.legacyCpuStartListener);
+		this.legacyCpuStartListener = cpuStartListener;
+		if (cpuStartListener != null)
+			addCPUStartListener(cpuStartListener);
+	}
+
+	@Deprecated
+	public synchronized void setCPUStopListener(Runnable cpuStopListener) {
+		if (this.legacyCpuStopListener != null)
+			removeCPUStopListener(this.legacyCpuStopListener);
+		this.legacyCpuStopListener = cpuStopListener;
+		if (cpuStopListener != null)
+			addCPUStopListener(cpuStopListener);
 	}
 
 	public void setRunState(boolean state) {

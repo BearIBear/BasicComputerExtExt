@@ -30,6 +30,11 @@ public abstract class IODevice {
 	protected abstract Component getContent();
 
 	public void activate() {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(this::activate);
+			return;
+		}
+
 		if (frame == null) {
 			frame = new JFrame(title);
 			frame.add(getContent());

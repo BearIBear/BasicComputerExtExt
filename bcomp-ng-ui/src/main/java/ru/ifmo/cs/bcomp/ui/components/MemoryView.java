@@ -9,6 +9,7 @@ import ru.ifmo.cs.components.Memory;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static ru.ifmo.cs.bcomp.ui.components.DisplayStyles.*;
 
@@ -21,7 +22,9 @@ public class MemoryView extends BCompComponent {
 	private int addrBitWidth;
 	private int valueBitWidth;
 	private int lineX;
-	private int lastPage = 0;
+	private volatile int lastPage = 0;
+	private final AtomicBoolean updatePending = new AtomicBoolean(false);
+	private volatile boolean needFullUpdate = false;
 	// Components
 	private JLabel[] addrs = new JLabel[16];
 	private JLabel[] values = new JLabel[16];
@@ -76,7 +79,7 @@ public class MemoryView extends BCompComponent {
 	}
 
 	private int getPage() {
-		return getPage((int)mem.getAddrWidth());
+		return getPage((int)mem.getLastAccessedAddress());
 	}
 
 	public void updateLastAddr() {
@@ -89,7 +92,8 @@ public class MemoryView extends BCompComponent {
 
 		if (page != lastPage) {
 			lastPage = page;
-			SwingUtilities.invokeLater(this::updateMemory);
+			needFullUpdate = true;
+			scheduleMemoryUpdate();
 		}
 	}
 
@@ -99,12 +103,38 @@ public class MemoryView extends BCompComponent {
 
 		if (page != lastPage) {
 			lastPage = page;
-			SwingUtilities.invokeLater(this::updateMemory);
-		} else {
-			final int offset = addr - page;
-			SwingUtilities.invokeLater(() -> updateValue(offset));
+			needFullUpdate = true;
+		}
+		scheduleMemoryUpdate();
+	}
+
+	private void scheduleMemoryUpdate() {
+		if (updatePending.compareAndSet(false, true)) {
+			SwingUtilities.invokeLater(this::flushMemory);
 		}
 	}
 
+	private void flushMemory() {
+		updatePending.set(false);
+		if (needFullUpdate) {
+			needFullUpdate = false;
+			updateMemory();
+		} else {
+			for (int i = 0; i < 16; i++) {
+				updateValue(i);
+			}
+		}
+	}
 
+	public int getLastPage() {
+		return lastPage;
+	}
+
+	public String getAddrText(int index) {
+		return (index >= 0 && index < 16 && addrs[index] != null) ? addrs[index].getText() : null;
+	}
+
+	public String getValueText(int index) {
+		return (index >= 0 && index < 16 && values[index] != null) ? values[index].getText() : null;
+	}
 }

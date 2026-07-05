@@ -31,6 +31,7 @@ public class Memory extends BasicComponent implements DataSource, DataDestinatio
 	}
 
 	public synchronized void setValue(long addr, long value) {
+		lastaccessed = addr;
 		memory[(int)addr] = value & mask;
 	}
 

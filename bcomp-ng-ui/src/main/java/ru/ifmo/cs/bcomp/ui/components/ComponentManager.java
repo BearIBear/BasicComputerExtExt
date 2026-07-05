@@ -183,6 +183,21 @@ public class ComponentManager {
 		@Override
 		public void keyPressed(KeyEvent e) {
 			switch (e.getKeyCode()) {
+				case KeyEvent.VK_F1:
+					if (ioctrls != null && ioctrls.length > 1 && ioctrls[1] != null)
+						ioctrls[1].setReady();
+					break;
+
+				case KeyEvent.VK_F2:
+					if (ioctrls != null && ioctrls.length > 2 && ioctrls[2] != null)
+						ioctrls[2].setReady();
+					break;
+
+				case KeyEvent.VK_F3:
+					if (ioctrls != null && ioctrls.length > 3 && ioctrls[3] != null)
+						ioctrls[3].setReady();
+					break;
+
 				case KeyEvent.VK_F4:
 					cmdEnterAddr();
 					break;
@@ -277,7 +292,7 @@ public class ComponentManager {
 		};
 		ioctrls = gui.getIOCtrls();
 
-		cpu.setTickStartListener(new Runnable() {
+		cpu.addTickStartListener(new Runnable() {
 			@Override
 			public void run() {
 				synchronized (lockActivePanel) {
@@ -289,7 +304,7 @@ public class ComponentManager {
 			}
 		});
 
-		cpu.setTickFinishListener(new Runnable() {
+		cpu.addTickFinishListener(new Runnable() {
 			@Override
 			public void run() {
 				synchronized (lockActivePanel) {
@@ -615,26 +630,26 @@ public class ComponentManager {
 
 		int returnValue = jfc.showOpenDialog(null);
 		if (returnValue == JFileChooser.APPROVE_OPTION) {
-
-			Scanner file = new Scanner(jfc.getSelectedFile());
-			while (file.hasNext()) {
-				String line = file.nextLine().trim();
-				if(!line.isEmpty()) {
-					if (line.substring(line.length() - 1).equals("a")) {
-						String addr = line.replaceFirst(".$", "");
-
-						Integer value = Integer.parseInt(addr, 16);
-						cpu.getRegister(Reg.IR).setValue(value);
-						cpu.executeSetAddr();
-					} else {
-						Integer value = Integer.parseInt(line, 16);
-						cpu.getRegister(Reg.IR).setValue(value);
-						cpu.executeWrite();
+			try (Scanner file = new Scanner(jfc.getSelectedFile())) {
+				while (file.hasNext()) {
+					String line = file.nextLine().trim();
+					if (line.contains(";")) {
+						line = line.split(";", 2)[0].trim();
+					}
+					if (!line.isEmpty()) {
+						if (line.matches("(?i)^[0-9a-f]{1,3}a$")) {
+							String addr = line.substring(0, line.length() - 1);
+							Integer value = Integer.parseInt(addr, 16);
+							cpu.getRegister(Reg.IR).setValue(value);
+							cpu.executeSetAddr();
+						} else {
+							Integer value = Integer.parseInt(line, 16);
+							cpu.getRegister(Reg.IR).setValue(value);
+							cpu.executeWrite();
+						}
 					}
 				}
 			}
-
-			file.close();
 		}
 	}
 

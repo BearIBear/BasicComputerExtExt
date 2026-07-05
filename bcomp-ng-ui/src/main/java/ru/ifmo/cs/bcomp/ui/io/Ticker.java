@@ -82,9 +82,29 @@ public class Ticker extends OutputDevice {
     }
 
     @Override
-    protected void actionPerformed(long value) {
+    protected void actionPerformed(final long value) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    actionPerformed(value);
+                }
+            });
+            return;
+        }
+
         elements[position] = (int)value;
         position = (position + 1) % ELEMENTS_COUNT;
-        ticker.repaint();
+        if (ticker != null) {
+            ticker.repaint();
+        }
+    }
+
+    public int getElementValue(int index) {
+        return (index >= 0 && index < ELEMENTS_COUNT) ? elements[index] : -1;
+    }
+
+    public int getPosition() {
+        return position;
     }
 }

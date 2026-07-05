@@ -294,7 +294,7 @@ public class Nightmare {
 		};
 
 		bcomp.addDestination(listeners);
-		cpu.setTickFinishListener(new Runnable() {
+		cpu.addTickFinishListener(new Runnable() {
 			@Override
 			public void run() {
 				if (delayPeriods[currentDelay] != 0)

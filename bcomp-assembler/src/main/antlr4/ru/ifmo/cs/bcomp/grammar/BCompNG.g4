@@ -260,9 +260,9 @@ BEQ: ( B E Q ) | ( B Z S ) | ( RB RYA RK RA ); // БЯКА
 BNE: ( B N E ) | ( B Z C );
 BMI: ( B M I ) | ( B N S );
 BPL: ( B P L ) | ( B N C );
-BCS: ( B C S ) | ( B L O );
-BCC: ( B C C ) | ( B H I S );
-BVS: ( B V C ) ;
+BCS: ( B C S ) | ( B H I S );
+BCC: ( B C C ) | ( B L O );
+BVS: ( B V S ) ;
 BVC: ( B V C ) ;
 BLT: ( B L T ) ;
 BGE: ( B G E ) ;

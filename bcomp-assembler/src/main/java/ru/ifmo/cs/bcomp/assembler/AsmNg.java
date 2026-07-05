@@ -196,6 +196,9 @@ public class AsmNg {
 
             @Override
             public void exitWordArgument(WordArgumentContext ctx) {
+                if (ctx.getParent() instanceof DupArgumentContext) {
+                    return;
+                }
                 MemoryWord m = new MemoryWord();
                 m.address = address;
                 //parse direct numbers
@@ -237,14 +240,21 @@ public class AsmNg {
                     }
                     WordArgumentContext what = dactx.wordArgument();
                     int whatnum = 0;
-                    if (!"?".equals(what.getText())) {
+                    String ref = null;
+                    if (what.number() != null) {
                         whatnum = parseIntFromNumberContext(what.number());
+                    } else if (what.label() != null) {
+                        ref = new String(what.label().getText());
                     }
-                    //System.out.println("DUP="+count+" of "+whatnum);
+                    m.value = whatnum;
+                    m.value_addr_reference = ref;
+                    memory.put(m.address, m);
+                    address++;
                     for (int mm = 1; mm < count; mm++) {
                         MemoryWord dupm = new MemoryWord();
                         dupm.address = address++;
                         dupm.value = whatnum;
+                        dupm.value_addr_reference = ref;
                         memory.put(dupm.address, dupm);
                     }
                     return;

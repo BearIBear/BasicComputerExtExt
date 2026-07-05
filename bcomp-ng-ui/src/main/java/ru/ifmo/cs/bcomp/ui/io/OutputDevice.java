@@ -23,7 +23,7 @@ import java.awt.event.ItemListener;
  */
 public abstract class OutputDevice extends IODevice {
     private Thread timer = null;
-    private long sleeptime = 100;
+    private volatile long sleeptime = 100;
     private volatile boolean poweredon = true;
     private boolean isUpdating = false;
 
@@ -168,20 +168,36 @@ public abstract class OutputDevice extends IODevice {
                     for (;;) {
                         try {
                             Thread.sleep(Math.max(1, sleeptime));
+                        } catch (InterruptedException e) {
+                            return;
                         } catch (Exception e) { }
 
                         if (!poweredon)
                             continue;
 
                         if (!ioctrl.isReady()) {
-                            actionPerformed(ioctrl.getData());
+                            final long data = ioctrl.getData();
+                            SwingUtilities.invokeLater(new Runnable() {
+                                @Override
+                                public void run() {
+                                    actionPerformed(data);
+                                }
+                            });
                             ioctrl.setReady();
                         }
                     }
                 }
             }, title);
 
+            timer.setDaemon(true);
             timer.start();
+        }
+    }
+
+    public synchronized void stopDevice() {
+        if (timer != null) {
+            timer.interrupt();
+            timer = null;
         }
     }
 }

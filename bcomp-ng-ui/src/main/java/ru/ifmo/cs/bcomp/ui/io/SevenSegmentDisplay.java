@@ -119,10 +119,25 @@ public class SevenSegmentDisplay extends OutputDevice {
     }
 
     @Override
-    protected void actionPerformed(long value) {
-        int pos = ((int)value >> 4) & 0x7;
+    protected void actionPerformed(final long value) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    actionPerformed(value);
+                }
+            });
+            return;
+        }
 
-        ssd[pos].value = ((int)value) & 0xf;
-        ssd[pos].repaint();
+        int pos = ((int)value >> 4) & 0x7;
+        if (ssd[pos] != null) {
+            ssd[pos].value = ((int)value) & 0xf;
+            ssd[pos].repaint();
+        }
+    }
+
+    public int getDigitValue(int pos) {
+        return (pos >= 0 && pos < COUNT && ssd[pos] != null) ? ssd[pos].value : -1;
     }
 }

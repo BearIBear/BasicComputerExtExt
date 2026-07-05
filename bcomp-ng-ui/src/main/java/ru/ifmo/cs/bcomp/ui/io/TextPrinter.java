@@ -63,18 +63,36 @@ public class TextPrinter extends OutputDevice {
     }
 
     @Override
-    protected void actionPerformed(long value) {
+    protected void actionPerformed(final long value) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    actionPerformed(value);
+                }
+            });
+            return;
+        }
+        if (text == null) {
+            return;
+        }
+
         if (value == 0) {
             text.setText("");
         } else if (value == 8) {
-            try {
-                text.setText(text.getText(0, text.getText().length() - 1));
-            } catch (BadLocationException e) { }
+            String cur = text.getText();
+            if (cur != null && cur.length() > 0) {
+                text.setText(cur.substring(0, cur.length() - 1));
+            }
         } else {
             byte[] array = new byte[] { (byte)value };
             try {
                 text.append(new String(array, charset));
             } catch (UnsupportedEncodingException ex) { }
         }
+    }
+
+    public String getText() {
+        return text != null ? text.getText() : "";
     }
 }

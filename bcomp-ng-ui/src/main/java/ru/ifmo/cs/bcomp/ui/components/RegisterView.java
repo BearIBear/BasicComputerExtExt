@@ -10,6 +10,7 @@ import ru.ifmo.cs.components.Register;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 //import ru.ifmo.cs.components.DataWidth;
 import static ru.ifmo.cs.bcomp.ui.components.DisplayStyles.*;
@@ -23,6 +24,7 @@ public class RegisterView extends BCompComponent implements DataDestination {
 	private int valuemask;
 	private boolean hex;
 	private boolean isLeft;
+	private final AtomicBoolean updatePending = new AtomicBoolean(false);
 
 	private final Register reg;
 	protected final JLabel value = addValueLabel();
@@ -102,9 +104,16 @@ public class RegisterView extends BCompComponent implements DataDestination {
 		}
 	}
 
+	private void flushValue() {
+		updatePending.set(false);
+		setValue();
+	}
+
 	@Override
 	public void setValue(long value) {
-		SwingUtilities.invokeLater(this::setValue);
+		if (updatePending.compareAndSet(false, true)) {
+			SwingUtilities.invokeLater(this::flushValue);
+		}
 	}
 
 	public Register getReg() {

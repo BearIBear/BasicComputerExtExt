@@ -80,4 +80,51 @@ public class AsmNgTest {
         assertFalse(asm2.getErrors().isEmpty());
         assertTrue(asm2.getErrors().get(0).contains("First pass: ORG address 0xffffffff out of range [0..0x7FF]"));
     }
+
+    @Test
+    public void testAsmNgDup() {
+        AsmNg asm = new AsmNg("ORG 0x10\nLABEL: WORD 5 DUP (42)");
+        Program prog = asm.compile();
+        assertTrue(asm.getErrors().isEmpty());
+        assertEquals(5, prog.content.size());
+        assertNotNull(prog.content.get(0x10).label);
+        assertEquals("LABEL", prog.content.get(0x10).label.name);
+        for (int i = 0x10; i < 0x15; i++) {
+            assertEquals(42, (int) prog.content.get(i).value);
+        }
+    }
+
+    @Test
+    public void testAsmNgDupWithLabelReference() {
+        AsmNg asm = new AsmNg("ORG 0x10\nTARGET: NOP\nPTRS: WORD 3 DUP ($TARGET)");
+        Program prog = asm.compile();
+        assertTrue(asm.getErrors().isEmpty());
+        assertEquals(4, prog.content.size());
+        assertEquals(0x10, (int) prog.content.get(0x11).value);
+        assertEquals(0x10, (int) prog.content.get(0x12).value);
+        assertEquals(0x10, (int) prog.content.get(0x13).value);
+    }
+
+    @Test
+    public void testBranchInstructions() {
+        AsmNg asm = new AsmNg(
+                "ORG 0x10\n" +
+                "target: NOP\n" +
+                "BVS target\n" +
+                "BVC target\n" +
+                "BCS target\n" +
+                "BCC target\n" +
+                "BLO target\n" +
+                "BHIS target\n"
+        );
+        Program prog = asm.compile();
+        assertTrue(asm.getErrors().isEmpty());
+        assertEquals(Instruction.BVS.opcode | 0xFE, (int) prog.content.get(0x11).value);
+        assertEquals(Instruction.BVC.opcode | 0xFD, (int) prog.content.get(0x12).value);
+        assertEquals(Instruction.BCS.opcode | 0xFC, (int) prog.content.get(0x13).value);
+        assertEquals(Instruction.BCC.opcode | 0xFB, (int) prog.content.get(0x14).value);
+        assertEquals(Instruction.BCC.opcode | 0xFA, (int) prog.content.get(0x15).value); // BLO -> BCC (C=0)
+        assertEquals(Instruction.BCS.opcode | 0xF9, (int) prog.content.get(0x16).value); // BHIS -> BCS (C=1)
+    }
 }
+

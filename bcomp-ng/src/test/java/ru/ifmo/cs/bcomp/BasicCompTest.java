@@ -273,6 +273,247 @@ public class BasicCompTest {
 	}
 
 	@Test
+	public void testComlAndComrValves() {
+		DataDestination dummy = new DataDestination() {
+			@Override
+			public void setValue(long value) {}
+		};
+		cpu.addDestination(ControlSignal.COML, dummy);
+		cpu.removeDestination(ControlSignal.COML, dummy);
+		cpu.addDestination(ControlSignal.COMR, dummy);
+		cpu.removeDestination(ControlSignal.COMR, dummy);
+	}
+
+	@Test
+	public void testMultiListenersStartStop() {
+		final int[] startCounts = new int[2];
+		final int[] stopCounts = new int[2];
+
+		Runnable start1 = new Runnable() {
+			@Override
+			public void run() {
+				startCounts[0]++;
+			}
+		};
+		Runnable start2 = new Runnable() {
+			@Override
+			public void run() {
+				startCounts[1]++;
+			}
+		};
+		Runnable stop1 = new Runnable() {
+			@Override
+			public void run() {
+				stopCounts[0]++;
+			}
+		};
+		Runnable stop2 = new Runnable() {
+			@Override
+			public void run() {
+				stopCounts[1]++;
+			}
+		};
+
+		cpu.addCPUStartListener(start1);
+		cpu.addCPUStartListener(start2);
+		cpu.addCPUStopListener(stop1);
+		cpu.addCPUStopListener(stop2);
+
+		cpu.executeStart();
+
+		assertEquals(1, startCounts[0]);
+		assertEquals(1, startCounts[1]);
+		assertEquals(1, stopCounts[0]);
+		assertEquals(1, stopCounts[1]);
+
+		// Remove one listener of each and test again
+		cpu.removeCPUStartListener(start2);
+		cpu.removeCPUStopListener(stop1);
+
+		cpu.executeStart();
+
+		assertEquals(2, startCounts[0]);
+		assertEquals(1, startCounts[1]); // didn't fire
+		assertEquals(1, stopCounts[0]); // didn't fire
+		assertEquals(2, stopCounts[1]);
+
+		// Cleanup
+		cpu.removeCPUStartListener(start1);
+		cpu.removeCPUStopListener(stop2);
+	}
+
+	@Test
+	public void testListenerExceptionIsolation() {
+		final boolean[] secondRan = new boolean[1];
+
+		Runnable faulty = new Runnable() {
+			@Override
+			public void run() {
+				throw new RuntimeException("Simulated listener exception");
+			}
+		};
+		Runnable normal = new Runnable() {
+			@Override
+			public void run() {
+				secondRan[0] = true;
+			}
+		};
+
+		cpu.addCPUStartListener(faulty);
+		cpu.addCPUStartListener(normal);
+
+		cpu.executeStart();
+
+		assertTrue("Second listener must run even if first throws exception", secondRan[0]);
+
+		// Cleanup
+		cpu.removeCPUStartListener(faulty);
+		cpu.removeCPUStartListener(normal);
+	}
+
+	@Test
+	public void testLegacySetListenerCompatibility() {
+		final int[] addCount = new int[1];
+		final int[] legacyCount1 = new int[1];
+		final int[] legacyCount2 = new int[1];
+
+		Runnable standard = new Runnable() {
+			@Override
+			public void run() {
+				addCount[0]++;
+			}
+		};
+		Runnable legacy1 = new Runnable() {
+			@Override
+			public void run() {
+				legacyCount1[0]++;
+			}
+		};
+		Runnable legacy2 = new Runnable() {
+			@Override
+			public void run() {
+				legacyCount2[0]++;
+			}
+		};
+
+		cpu.addCPUStartListener(standard);
+		cpu.setCPUStartListener(legacy1);
+
+		cpu.executeStart();
+
+		assertEquals(1, addCount[0]);
+		assertEquals(1, legacyCount1[0]);
+
+		// Overwrite legacy listener
+		cpu.setCPUStartListener(legacy2);
+
+		cpu.executeStart();
+
+		assertEquals(2, addCount[0]);
+		assertEquals(1, legacyCount1[0]); // should not have fired again
+		assertEquals(1, legacyCount2[0]);
+
+		// Cleanup
+		cpu.removeCPUStartListener(standard);
+		cpu.setCPUStartListener(null);
+	}
+
+	@Test
+	public void testMultiTickListenersAndIsolation() {
+		final int[] tickStartCounts = new int[2];
+		final int[] tickFinishCounts = new int[2];
+		final boolean[] faultyRan = new boolean[1];
+
+		Runnable ts1 = new Runnable() {
+			@Override
+			public void run() {
+				tickStartCounts[0]++;
+			}
+		};
+		Runnable tsFaulty = new Runnable() {
+			@Override
+			public void run() {
+				faultyRan[0] = true;
+				throw new RuntimeException("Simulated tick start listener exception");
+			}
+		};
+		Runnable ts2 = new Runnable() {
+			@Override
+			public void run() {
+				tickStartCounts[1]++;
+			}
+		};
+
+		Runnable tf1 = new Runnable() {
+			@Override
+			public void run() {
+				tickFinishCounts[0]++;
+			}
+		};
+		Runnable tf2 = new Runnable() {
+			@Override
+			public void run() {
+				tickFinishCounts[1]++;
+			}
+		};
+
+		cpu.addTickStartListener(ts1);
+		cpu.addTickStartListener(tsFaulty);
+		cpu.addTickStartListener(ts2);
+		cpu.addTickFinishListener(tf1);
+		cpu.addTickFinishListener(tf2);
+
+		cpu.executeStart();
+
+		assertTrue("Faulty listener must execute", faultyRan[0]);
+		assertTrue("Tick start listener 1 must execute", tickStartCounts[0] > 0);
+		assertTrue("Tick start listener 2 must execute despite exception in faulty listener", tickStartCounts[1] > 0);
+		assertTrue("Tick finish listener 1 must execute", tickFinishCounts[0] > 0);
+		assertTrue("Tick finish listener 2 must execute", tickFinishCounts[1] > 0);
+
+		// Remove listeners and test again
+		int prevTs1 = tickStartCounts[0];
+		int prevTf2 = tickFinishCounts[1];
+		cpu.removeTickStartListener(ts1);
+		cpu.removeTickStartListener(tsFaulty);
+		cpu.removeTickFinishListener(tf2);
+
+		cpu.executeStart();
+
+		assertEquals("Removed tick start listener must not receive further events", prevTs1, tickStartCounts[0]);
+		assertEquals("Removed tick finish listener must not receive further events", prevTf2, tickFinishCounts[1]);
+
+		// Test legacy tick listener compatibility
+		final int[] legacyTs = new int[1];
+		final int[] legacyTf = new int[1];
+		Runnable lts = new Runnable() {
+			@Override
+			public void run() {
+				legacyTs[0]++;
+			}
+		};
+		Runnable ltf = new Runnable() {
+			@Override
+			public void run() {
+				legacyTf[0]++;
+			}
+		};
+		cpu.setTickStartListener(lts);
+		cpu.setTickFinishListener(ltf);
+
+		cpu.executeStart();
+
+		assertTrue("Legacy tick start listener must execute", legacyTs[0] > 0);
+		assertTrue("Legacy tick finish listener must execute", legacyTf[0] > 0);
+
+		// Cleanup
+		cpu.removeTickStartListener(ts2);
+		cpu.removeTickFinishListener(tf1);
+		cpu.setTickStartListener(null);
+		cpu.setTickFinishListener(null);
+	}
+
+	@Test
 	public void runTests() {
 		for (String _test : TESTS) {
 			String[] test = _test.replace(" ", "").split(";");

@@ -46,7 +46,7 @@ public class CLI {
 			}
 		});
 
-		cpu.setCPUStartListener(new Runnable() {
+		cpu.addCPUStartListener(new Runnable() {
 			@Override
 			public void run() {
 				if (!printOnStop) {
@@ -60,7 +60,7 @@ public class CLI {
 			}
 		});
 
-		cpu.setCPUStopListener(new Runnable() { // Print changed mem
+		cpu.addCPUStopListener(new Runnable() { // Print changed mem
 			@Override
 			public void run() {
 				sleep = 0;
@@ -77,7 +77,7 @@ public class CLI {
 			}
 		});
 
-		cpu.setTickFinishListener(new Runnable() {
+		cpu.addTickFinishListener(new Runnable() {
 			@Override
 			public void run() {
 				if (sleep <= 0) {
