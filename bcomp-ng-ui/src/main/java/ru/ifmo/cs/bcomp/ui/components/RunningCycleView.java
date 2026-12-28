@@ -32,7 +32,10 @@ public class RunningCycleView extends BCompComponent {
 	private EnumMap<RunningCycle, Integer> cycles= new EnumMap<RunningCycle, Integer>(RunningCycle.class);
 
 	private final JLabel[] labels = new JLabel[cycleslabels.length];
-	private RunningCycle lastcycle = RunningCycle.STOP;
+	private volatile RunningCycle currentCycle = RunningCycle.STOP;
+	private final java.util.concurrent.atomic.AtomicBoolean updatePending = new java.util.concurrent.atomic.AtomicBoolean(false);
+	private final java.util.concurrent.atomic.AtomicBoolean progPending = new java.util.concurrent.atomic.AtomicBoolean(false);
+	private volatile boolean currentProg = false;
 
 	public RunningCycleView(CPU cpu, int x, int y) {
 		super(Messages.get("gui.label.cu"), cycleslabels.length);
@@ -61,14 +64,14 @@ public class RunningCycleView extends BCompComponent {
 	public void updateTheme() {
 		super.updateTheme();
 		if (labels != null) {
-			Integer activeIdx = (lastcycle != RunningCycle.STOP && lastcycle != RunningCycle.RESERVED)
-					? cycles.get(lastcycle) : null;
+			Integer activeIdx = (currentCycle != RunningCycle.STOP && currentCycle != RunningCycle.RESERVED)
+					? cycles.get(currentCycle) : null;
 			for (int i = 0; i < labels.length; i++) {
 				if (labels[i] != null) {
 					labels[i].setBackground(COLOR_VALUE);
 					if (activeIdx != null && i == activeIdx) {
 						labels[i].setForeground(COLOR_ACTIVE);
-					} else if (i == labels.length - 1 && labels[i].getForeground() == COLOR_ACTIVE) {
+					} else if (i == labels.length - 1 && currentProg) {
 						labels[i].setForeground(COLOR_ACTIVE);
 					} else {
 						labels[i].setForeground(COLOR_TEXT);
@@ -82,22 +85,44 @@ public class RunningCycleView extends BCompComponent {
 	public void update() {
 		final RunningCycle newcycle = cpu.getRunningCycle();
 
-		if (newcycle != lastcycle) {
-			final RunningCycle oldcycle = lastcycle;
-			lastcycle = newcycle;
-			SwingUtilities.invokeLater(() -> {
-				if (oldcycle != RunningCycle.STOP && oldcycle != RunningCycle.RESERVED)
-					labels[cycles.get(oldcycle)].setForeground(COLOR_TEXT);
-				if (newcycle != RunningCycle.STOP && newcycle != RunningCycle.RESERVED)
-					labels[cycles.get(newcycle)].setForeground(COLOR_ACTIVE);
-			});
+		if (newcycle != currentCycle) {
+			currentCycle = newcycle;
+			if (updatePending.compareAndSet(false, true)) {
+				SwingUtilities.invokeLater(this::flushCycle);
+			}
+		}
+	}
+
+	private void flushCycle() {
+		updatePending.set(false);
+		RunningCycle active = currentCycle;
+		for (int i = 0; i < cycleslabels.length - 1; i++) {
+			labels[i].setForeground(COLOR_TEXT);
+		}
+		if (active != RunningCycle.STOP && active != RunningCycle.RESERVED) {
+			Integer idx = cycles.get(active);
+			if (idx != null) {
+				labels[idx].setForeground(COLOR_ACTIVE);
+			}
 		}
 	}
 
 	public void updateProg(final boolean prog){
-		SwingUtilities.invokeLater(() -> {
-			labels[labels.length-1].setForeground(prog?COLOR_ACTIVE:COLOR_TEXT);
-		});
+		this.currentProg = prog;
+		if (progPending.compareAndSet(false, true)) {
+			SwingUtilities.invokeLater(() -> {
+				progPending.set(false);
+				labels[labels.length - 1].setForeground(currentProg ? COLOR_ACTIVE : COLOR_TEXT);
+			});
+		}
+	}
+
+	public RunningCycle getCurrentCycle() {
+		return currentCycle;
+	}
+
+	public Color getLabelForeground(int index) {
+		return (index >= 0 && index < labels.length) ? labels[index].getForeground() : null;
 	}
 
 	@Override

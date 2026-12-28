@@ -125,7 +125,7 @@ public class TraceView extends BCompPanel implements ActionListener {
             }
         });
 
-        cpu.setCPUStartListener(new Runnable() {
+        cpu.addCPUStartListener(new Runnable() {
             @Override
             public void run() {
                 if (!isRun)
@@ -140,7 +140,7 @@ public class TraceView extends BCompPanel implements ActionListener {
             }
         });
 
-        cpu.setCPUStopListener(new Runnable() {
+        cpu.addCPUStopListener(new Runnable() {
             @Override
             public void run() {
                 if (!isRun)

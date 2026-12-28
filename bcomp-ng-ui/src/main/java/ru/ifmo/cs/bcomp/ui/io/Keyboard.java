@@ -79,7 +79,7 @@ public class Keyboard extends IODevice {
 
     private final ArrayList<Key> keys = new ArrayList<Key>();
     private final ArrayList<SizedButton> allButtons = new ArrayList<SizedButton>();
-    private String charset;
+    private String charset = "KOI8-R";
 
     private class SizedButton extends JButton {
         private final Dimension defaultSize;

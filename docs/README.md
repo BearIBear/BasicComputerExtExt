@@ -50,3 +50,14 @@ java [options] -jar bcomp-ng-honest-2.45.jar   # честная версия (к
 
 1. [Архитектура и возможности модификации (`architecture-and-mod-features.md`)](architecture-and-mod-features.md) — подробное описание всех возможностей `components`, `bcomp-ng`, `bcomp-assembler`, `bcomp-axl`, `bcomp-ng-ui` и `bcomp-api`.
 2. [Сравнение с оригинальной БЭВМ и статус синхронизации (`upstream-comparison.md`)](upstream-comparison.md) — матрица различий, перечень синхронизированных обновлений из `bcomp` (`49f56bb` / v2.45) и сохранённые уникальные доработки модификации.
+
+### Дополнительные технические материалы
+
+- [Индекс документации (`index.md`)](index.md)
+- [Архитектура (`architecture.md`)](architecture.md)
+- [Система команд (`isa.md`)](isa.md)
+- [Микропрограммное управление и микрокод (`microcode.md`)](microcode.md)
+- [Ассемблер и грамматика BCompNG (`assembler.md`)](assembler.md)
+- [Подсистема ввода-вывода и ВУ (`io-subsystem.md`)](io-subsystem.md)
+- [Руководство по интерфейсам (`ui-guide.md`)](ui-guide.md)
+- [Анализ кодовой базы (`bugs-and-improvements.md`)](bugs-and-improvements.md)

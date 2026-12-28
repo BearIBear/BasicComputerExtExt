@@ -40,18 +40,18 @@ public enum RunningCycle {
 	 */
 	START,
 	/**
-	 * Write
-	 * Запись
+	 * Read
+	 * Чтение
 	 */
 	READ,
 	/**
-	 * Set address
-	 * Ввод адреса
+	 * Write
+	 * Запись
 	 */
 	WRITE,
 	/**
-	 * Read
-	 * Чтение
+	 * Set address
+	 * Ввод адреса
 	 */
 	SETIP,
 	/**

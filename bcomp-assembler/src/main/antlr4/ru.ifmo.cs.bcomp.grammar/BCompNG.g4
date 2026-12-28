@@ -1,4 +1,4 @@
-grammar BCompNG;
+﻿grammar BCompNG;
 
 prog
    : (line? EOL)* line? EOF
