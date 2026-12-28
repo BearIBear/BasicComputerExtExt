@@ -5,6 +5,7 @@
 package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import javax.swing.event.ChangeEvent;
@@ -34,9 +35,21 @@ public abstract class OutputDevice extends IODevice {
     protected abstract void actionPerformed(long value);
 
     protected Component getSleepSlider() {
+        if (ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+            JSlider slider = new JSlider(JSlider.HORIZONTAL, 0, 3, 2);
+            slider.addChangeListener(new ChangeListener() {
+                @Override
+                public void stateChanged(ChangeEvent e) {
+                    JSlider source = (JSlider) e.getSource();
+                    sleeptime = (int) Math.pow(10, source.getValue());
+                }
+            });
+            return slider;
+        }
+
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
 
-        JLabel delayLabel = new JLabel("Задержка:");
+        JLabel delayLabel = new JLabel(Messages.get("gui.io.printer.delay") + ":");
         panel.add(delayLabel);
 
         final JSlider slider = new JSlider(JSlider.HORIZONTAL, 0, 10000, (int)sleeptime);
@@ -64,7 +77,7 @@ public abstract class OutputDevice extends IODevice {
         textField.setText(String.valueOf(sleeptime));
         panel.add(textField);
 
-        JLabel msLabel = new JLabel("мс");
+        JLabel msLabel = new JLabel(Messages.get("gui.io.delay.ms"));
         panel.add(msLabel);
 
         slider.addChangeListener(new ChangeListener() {
@@ -136,7 +149,7 @@ public abstract class OutputDevice extends IODevice {
     }
 
     protected Component getPowerChkBox() {
-        JCheckBox power = new JCheckBox("Вкл", true);
+        JCheckBox power = new JCheckBox(Messages.get("gui.io.power.on"), true);
         power.addItemListener(new ItemListener() {
             @Override
             public void itemStateChanged(ItemEvent e) {

@@ -10,14 +10,33 @@ package ru.ifmo.cs.bcomp.ui.components;
 
 import ru.ifmo.cs.components.Utils;
 
+import javax.swing.*;
 import java.awt.*;
 import java.awt.font.FontRenderContext;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * @author Dmitry Afanasiev <KOT@MATPOCKuH.Ru>
  */
 public class DisplayStyles {
-    public static final Color COLOR_BACKGROUND_STYLE = new Color(30, 39, 46);
+    // Theme palettes
+    private static final Color DARK_BG = new Color(30, 39, 46);
+    private static final Color DARK_TEXT = Color.WHITE;
+    private static final Color DARK_TITLE = new Color(5, 71, 80);
+    private static final Color DARK_VALUE = new Color(25, 89, 101);
+    private static final Color DARK_GRID = new Color(50, 60, 70);
+
+    private static final Color LIGHT_BG = new Color(200, 221, 242);
+    private static final Color LIGHT_TEXT = Color.BLACK;
+    private static final Color LIGHT_TITLE = new Color(157, 189, 165);
+    private static final Color LIGHT_VALUE = new Color(219, 249, 235);
+    private static final Color LIGHT_GRID = new Color(180, 195, 210);
+
+    private static volatile boolean darkTheme = !"light".equalsIgnoreCase(System.getProperty("theme", "dark"));
+    private static volatile boolean honestMode = false;
+    private static final CopyOnWriteArrayList<Runnable> themeListeners = new CopyOnWriteArrayList<Runnable>();
+
+    public static Color COLOR_BACKGROUND_STYLE = DARK_BG;
     private static final FontRenderContext fr = new FontRenderContext(null, true, true);
 
     // Fonts
@@ -57,19 +76,98 @@ public class DisplayStyles {
     //    public static final Font FONT_COURIER_BOLD_45 = new Font("Courier New", Font.BOLD, 45);
     public static final Font FONT_COURIER_BOLD_45 = fontBold.deriveFont(45f);
 
-    // Colors
-    public static final Color COLOR_TEXT = new Color(255, 255, 255);
+    // Colors (mutable for runtime theme switching)
+    public static Color COLOR_TEXT = DARK_TEXT;
     public static final Color COLOR_ACTIVE = Color.RED;
     public static final Color COLOR_BUS = Color.GRAY;
-    public static final Color COLOR_TITLE = new Color(5, 71, 80);
-    public static final Color COLOR_VALUE = new Color(25, 89, 101);
+    public static Color COLOR_TITLE = DARK_TITLE;
+    public static Color COLOR_VALUE = DARK_VALUE;
+    public static Color COLOR_GRID = DARK_GRID;
     public static final Color COLOR_INPUT_TITLE = new Color(157 + 50, 189 + 50, 165 + 50);
     public static final Color COLOR_ACTIVE_INPUT = new Color(192, 0, 0);
-    public static final Color COLOR_BACKGROUND = new Color(30, 39, 46);
+    public static Color COLOR_BACKGROUND = DARK_BG;
     public static final String COLOR_ACTIVE_BIT = "<font color=\"#FF0000\">";
     public static final String COLOR_END = "</font>";
     public static final String HTML = "<html>";
     public static final String HTML_END = "</html>";
+
+    static {
+        applyPalette(darkTheme);
+    }
+
+    private static void applyPalette(boolean dark) {
+        if (dark) {
+            COLOR_BACKGROUND_STYLE = DARK_BG;
+            COLOR_BACKGROUND = DARK_BG;
+            COLOR_TEXT = DARK_TEXT;
+            COLOR_TITLE = DARK_TITLE;
+            COLOR_VALUE = DARK_VALUE;
+            COLOR_GRID = DARK_GRID;
+        } else {
+            COLOR_BACKGROUND_STYLE = LIGHT_BG;
+            COLOR_BACKGROUND = LIGHT_BG;
+            COLOR_TEXT = LIGHT_TEXT;
+            COLOR_TITLE = LIGHT_TITLE;
+            COLOR_VALUE = LIGHT_VALUE;
+            COLOR_GRID = LIGHT_GRID;
+        }
+    }
+
+    public static boolean isDarkTheme() {
+        return darkTheme;
+    }
+
+    public static void setDarkTheme(boolean dark) {
+        darkTheme = dark;
+        applyPalette(dark);
+        Runnable notify = () -> {
+            for (Runnable r : themeListeners) {
+                try {
+                    r.run();
+                } catch (Exception ignored) {
+                }
+            }
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            notify.run();
+        } else {
+            SwingUtilities.invokeLater(notify);
+        }
+    }
+
+    public static void addThemeChangeListener(Runnable listener) {
+        if (listener != null) {
+            themeListeners.add(listener);
+        }
+    }
+
+    public static void clearThemeChangeListeners() {
+        themeListeners.clear();
+    }
+
+    public static boolean isHonestMode() {
+        return honestMode;
+    }
+
+    public static void setHonestMode(boolean honest) {
+        honestMode = honest;
+        if (honest) {
+            darkTheme = false;
+            applyPalette(false);
+        }
+    }
+
+    public static boolean isMac() {
+        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+    }
+
+    public static Dimension getPaneSize() {
+        if (honestMode) {
+            int w = 5 * REG_11_WIDTH < 900 ? 900 : 5 * REG_11_WIDTH;
+            return new Dimension(w, 580);
+        }
+        return PANE_SIZE;
+    }
 
     // XXX: Need to rename and reorder all consts
     // Coordinates and dimentions
@@ -235,12 +333,46 @@ public class DisplayStyles {
 
 
     public static void setCustomButtonStyle(javax.swing.AbstractButton button) {
-        button.setOpaque(true);
-        if (System.getProperty("os.name").toLowerCase().contains("mac")) {
+        if (isMac()) {
             button.setBorderPainted(false);
             button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
             button.putClientProperty("JButton.buttonType", "square");
         }
+        if (honestMode) {
+            button.setOpaque(isMac());
+            return;
+        }
+        button.setOpaque(true);
+    }
+
+    public static void applyButtonTheme(javax.swing.AbstractButton button) {
+        if (honestMode) {
+            if (isMac()) {
+                button.setBorderPainted(false);
+                button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+                button.putClientProperty("JButton.buttonType", "square");
+            }
+            return;
+        }
+        if (darkTheme) {
+            button.setBackground(COLOR_VALUE);
+            button.setForeground(COLOR_TEXT);
+            button.setOpaque(true);
+        } else {
+            button.setBackground(null);
+            button.setForeground(COLOR_TEXT);
+            button.setOpaque(false);
+        }
+        if (isMac()) {
+            button.setBorderPainted(false);
+            button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+            button.putClientProperty("JButton.buttonType", "square");
+            button.setOpaque(darkTheme);
+        }
+    }
+
+    public static Color getPanelBackground() {
+        return honestMode ? null : (darkTheme ? COLOR_BACKGROUND : null);
     }
 
     public static void setGraphics(Graphics g, Component parent){

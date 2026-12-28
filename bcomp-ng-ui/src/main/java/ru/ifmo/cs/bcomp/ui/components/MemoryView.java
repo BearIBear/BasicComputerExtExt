@@ -6,6 +6,7 @@ package ru.ifmo.cs.bcomp.ui.components;
 
 import ru.ifmo.cs.components.Utils;
 import ru.ifmo.cs.components.Memory;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -27,7 +28,7 @@ public class MemoryView extends BCompComponent {
 	private JLabel[] values = new JLabel[16];
 
 	public MemoryView(Memory mem, int x, int y) {
-		super("RAM", 16);
+		super(Messages.get("gui.label.ram"), 16);
 		this.mem = mem;
 
 		addrBitWidth = (int)mem.getAddrWidth() ;
@@ -47,6 +48,28 @@ public class MemoryView extends BCompComponent {
 			values[i].setBounds(lineX + 1, getValueY(i), valueWidth, CELL_HEIGHT);
 			values[i].setForeground(COLOR_TEXT);
 		}
+	}
+
+	@Override
+	public void updateTheme() {
+		super.updateTheme();
+		if (addrs != null) {
+			for (JLabel addr : addrs) {
+				if (addr != null) {
+					addr.setBackground(COLOR_TITLE);
+					addr.setForeground(COLOR_TEXT);
+				}
+			}
+		}
+		if (values != null) {
+			for (JLabel val : values) {
+				if (val != null) {
+					val.setBackground(COLOR_VALUE);
+					val.setForeground(COLOR_TEXT);
+				}
+			}
+		}
+		repaint();
 	}
 
 	@Override

@@ -55,7 +55,8 @@ public class RegisterView extends BCompComponent implements DataDestination {
 		this.formatWidth = regWidth;
 		this.valuemask = (1 << regWidth) - 1;
 		this.isLeft=isLeft;
-		setBounds(x, y, getValueWidth(regWidth, false)+REG_TITLE_WIDTH - 10);
+		boolean useHexWidth = DisplayStyles.isHonestMode() ? hex : false;
+		setBounds(x, y, getValueWidth(regWidth, useHexWidth)+REG_TITLE_WIDTH - 10);
 		setValue();
 
 		title.setForeground(COLOR_TEXT);
@@ -69,7 +70,23 @@ public class RegisterView extends BCompComponent implements DataDestination {
 		}
 	}
 
+	@Override
+	public void updateTheme() {
+		super.updateTheme();
+		if (value != null) {
+			value.setBackground(COLOR_VALUE);
+			value.setForeground(COLOR_TEXT);
+		}
+		if (decodedLabel != null) {
+			decodedLabel.setForeground(COLOR_TEXT);
+		}
+		repaint();
+	}
+
 	public void setInstructionDecoder(InstructionDecoder decoder) {
+		if (DisplayStyles.isHonestMode()) {
+			return;
+		}
 		this.decoder = decoder;
 		if (decodedLabel == null) {
 			decodedLabel = new JLabel("", JLabel.LEFT);

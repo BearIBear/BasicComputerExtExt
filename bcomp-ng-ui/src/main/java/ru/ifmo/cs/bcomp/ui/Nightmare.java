@@ -6,6 +6,7 @@ package ru.ifmo.cs.bcomp.ui;
 import ru.ifmo.cs.bcomp.*;
 import ru.ifmo.cs.bcomp.ui.io.*;
 import ru.ifmo.cs.components.DataDestination;
+import ru.ifmo.cs.components.Messages;
 import ru.ifmo.cs.components.Register;
 
 import javax.swing.*;
@@ -17,7 +18,7 @@ import java.util.EnumMap;
 
 import static ru.ifmo.cs.bcomp.ControlSignal.*;
 import static ru.ifmo.cs.bcomp.Reg.*;
-import static ru.ifmo.cs.bcomp.State.W;
+import static ru.ifmo.cs.bcomp.State.*;
 
 /**
  *
@@ -124,7 +125,7 @@ public class Nightmare {
 			panel.add(flag);
 			panel.add(data);
 
-			frame = new JFrame("Контроллер ВУ" + number);
+			frame = new JFrame(Messages.get("gui.app.cdev") + number);
 			frame.add(panel);
 			frame.pack();
 
@@ -209,7 +210,7 @@ public class Nightmare {
 				ioctrl.addDestination(i, regview[i]);
 			}
 
-			frame = new JFrame("Контроллер ВУ" + number);
+			frame = new JFrame(Messages.get("gui.app.cdev") + number);
 			frame.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, Collections.EMPTY_SET);
 			frame.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, Collections.EMPTY_SET);
 			frame.add(panel);
@@ -283,7 +284,7 @@ public class Nightmare {
 
 		listeners = new SignalListener[] {
 				new SignalListener(regs.get(DR), WRDR, LOAD),
-				new SignalListener(regs.get(CR), WRCR, IRQS),
+				new SignalListener(regs.get(CR), WRCR, INTS),
 				new SignalListener(regs.get(IP), WRIP),
 				new SignalListener(regs.get(SP), WRSP),
 				new SignalListener(regs.get(AC), WRAC, IO),
@@ -305,7 +306,7 @@ public class Nightmare {
 			}
 		});
 
-		JFrame frame = new JFrame("БЭВМ");
+		JFrame frame = new JFrame(Messages.get("gui.app.basename") + " " + bcomp.getVersionBrief());
 		frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
 		JPanel panel = new JPanel(new GridLayout(10, 1));
@@ -318,8 +319,14 @@ public class Nightmare {
 		panel.add(regs.get(BR));
 		panel.add(regs.get(PS));
 		panel.add(regs.get(IR));
-		JLabel hints = new JLabel(
-				"F4 Ввод адреса F5 Запись F6 Чтение F7 Пуск F8 Продолжение F9 Работа/Останов Shift-F9 Такт F11/F12 Задержка");
+		String buttons = Messages.get("gui.btn.setip") + " "
+				+ Messages.get("gui.btn.write") + " "
+				+ Messages.get("gui.btn.read") + " "
+				+ Messages.get("gui.btn.start") + " "
+				+ Messages.get("gui.btn.continue") + " "
+				+ Messages.get("gui.btn.runstop") + " "
+				+ Messages.get("gui.btn.tick");
+		JLabel hints = new JLabel(buttons);
 		hints.setFont(HINTS_FONT);
 		panel.add(hints);
 		frame.add(panel);

@@ -449,6 +449,23 @@ public class TraceView extends BCompPanel implements ActionListener {
         });
 
         bottomButtons.add(btn3);
+        DisplayStyles.addThemeChangeListener(() -> {
+            text.setBackground(DisplayStyles.isDarkTheme() ? COLOR_BACKGROUND : Color.WHITE);
+            text.setForeground(COLOR_TEXT);
+            text.setCaretColor(COLOR_TEXT);
+            scroll.getViewport().setBackground(DisplayStyles.isDarkTheme() ? COLOR_BACKGROUND : Color.WHITE);
+            javax.swing.text.StyledDocument doc = text.getStyledDocument();
+            SimpleAttributeSet attrs = new SimpleAttributeSet();
+            StyleConstants.setForeground(attrs, COLOR_TEXT);
+            doc.setCharacterAttributes(0, doc.getLength(), attrs, false);
+            DisplayStyles.applyButtonTheme(sleepBtn);
+            DisplayStyles.applyButtonTheme(button);
+            DisplayStyles.applyButtonTheme(btn1);
+            DisplayStyles.applyButtonTheme(btn2);
+            DisplayStyles.applyButtonTheme(btnXlsx);
+            DisplayStyles.applyButtonTheme(btn3);
+            repaint();
+        });
     }
 
     public static void setTrace(final String str) {
@@ -457,7 +474,7 @@ public class TraceView extends BCompPanel implements ActionListener {
             public void run() {
                 try {
                     StyleContext sc = StyleContext.getDefaultStyleContext();
-                    AttributeSet aset = sc.addAttribute(SimpleAttributeSet.EMPTY, StyleConstants.Foreground, Color.WHITE);
+                    AttributeSet aset = sc.addAttribute(SimpleAttributeSet.EMPTY, StyleConstants.Foreground, DisplayStyles.COLOR_TEXT);
 
                     int len = text.getDocument().getLength();
                     text.setCaretPosition(len);

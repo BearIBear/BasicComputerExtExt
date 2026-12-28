@@ -8,6 +8,7 @@ import ru.ifmo.cs.bcomp.*;
 import ru.ifmo.cs.bcomp.ui.GUI;
 import ru.ifmo.cs.bcomp.ui.io.*;
 import ru.ifmo.cs.components.DataDestination;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -88,7 +89,7 @@ public class BasicView extends BCompPanel {
 			switch (e.getStateChange()){
 				case ItemEvent.SELECTED:
 					if (fourthIO == null) {
-						fourthIO = new ThirdIO(ioctrls[4], "IO4");
+						fourthIO = new ThirdIO(ioctrls[4], "gui.dev.io4");
 						activateAndAddListener(fourthIO, 3);
 					} else
 						fourthIO.activate();
@@ -384,17 +385,26 @@ public class BasicView extends BCompPanel {
 			insets = new Insets(30, 0, 0, 50);
 		}};
 		RegPanel buttonsPanel = new RegPanel();
+		boolean honest = DisplayStyles.isHonestMode();
 		for (int i = 1; i < 10; i++) {
-			ioButtons[i-1] = new JToggleButton(cmanager.getRes().getString("DEV-" + i));
+			ioButtons[i-1] = new JToggleButton(Messages.get("gui.dev.label." + i));
 			ioButtons[i-1].setFont(FONT_COURIER_PLAIN_12);
-			ioButtons[i-1].setBackground(COLOR_VALUE);
-			ioButtons[i-1].setForeground(COLOR_TEXT);
-			setCustomButtonStyle(ioButtons[i-1]);
+			DisplayStyles.applyButtonTheme(ioButtons[i-1]);
 			ioButtons[i-1].setFocusable(false);
 			ioButtons[i-1].addItemListener(actionListeners[i-1]);
 
 			buttonsPanel.add(ioButtons[i-1], constraintsButton);
 			constraintsButton.gridx++;
+		}
+		if (!honest) {
+			DisplayStyles.addThemeChangeListener(() -> {
+				for (JToggleButton btn : ioButtons) {
+					if (btn != null) {
+						DisplayStyles.applyButtonTheme(btn);
+					}
+				}
+				repaint();
+			});
 		}
 		regPanel.add(buttonsPanel, constraintsButtonPanel);
 
@@ -417,7 +427,7 @@ public class BasicView extends BCompPanel {
 
 	@Override
 	public String getPanelName() {
-		return cmanager.getRes().getString("basename");
+		return Messages.get("gui.app.basename");
 	}
 
 	@Override

@@ -4,6 +4,7 @@
 package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -93,7 +94,7 @@ public class SevenSegmentDisplay extends OutputDevice {
     }
 
     public SevenSegmentDisplay(IOCtrl ioctrl) {
-        super(ioctrl, "ssd");
+        super(ioctrl, "gui.io.ssd");
     }
 
     private static int pos(int length, int width) {
@@ -111,7 +112,9 @@ public class SevenSegmentDisplay extends OutputDevice {
         JPanel north = new JPanel(new FlowLayout(FlowLayout.LEFT));
         north.add(getSleepSlider());
         north.add(getPowerChkBox());
-        north.add(new JLabel("Готовность:"));
+        if (!ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+            north.add(new JLabel(Messages.get("gui.io.flag.tooltip") + ":"));
+        }
         north.add(new FlagIndicator(ioctrl, 30));
         content.add(BorderLayout.NORTH, north);
 

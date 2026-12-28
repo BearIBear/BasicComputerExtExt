@@ -14,9 +14,7 @@ public class ButtonReady extends JButton implements DataDestination {
     ButtonReady(IOCtrl ioCtrl, String title) {
         super(title);
         setFont(FONT_COURIER_PLAIN_12);
-        setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_VALUE);
-        setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
-        ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setCustomButtonStyle(this);
+        ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(this);
         setFocusable(false);
         addActionListener(new ActionListener() {
             @Override
@@ -26,6 +24,10 @@ public class ButtonReady extends JButton implements DataDestination {
             }
         });
         this.ioCtrl = ioCtrl;
+        ru.ifmo.cs.bcomp.ui.components.DisplayStyles.addThemeChangeListener(() -> {
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(this);
+            setForeground(ioCtrl.isReady() ? COLOR_ACTIVE : COLOR_TEXT);
+        });
     }
 
     @Override

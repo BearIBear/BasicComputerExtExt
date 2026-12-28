@@ -7,6 +7,8 @@ package ru.ifmo.cs.bcomp.ui.components;
 import ru.ifmo.cs.bcomp.*;
 import ru.ifmo.cs.bcomp.ui.GUI;
 import ru.ifmo.cs.components.DataDestination;
+import ru.ifmo.cs.components.Messages;
+import ru.ifmo.cs.components.Utils;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -55,7 +57,9 @@ public class ComponentManager {
 	private class ButtonsPanel extends JComponent {
 
 		public ButtonsPanel() {
-			setBounds(0, BUTTONS_Y, PANE_WIDTH, BUTTONS_HEIGHT);
+			boolean honest = DisplayStyles.isHonestMode();
+			Dimension paneSize = DisplayStyles.getPaneSize();
+			setBounds(0, paneSize.height - BUTTONS_HEIGHT, paneSize.width, BUTTONS_HEIGHT);
 			setLayout(new GridBagLayout());
 			GridBagConstraints constraints = new GridBagConstraints() {{
 				anchor = GridBagConstraints.WEST;
@@ -67,95 +71,144 @@ public class ComponentManager {
 			}};
 			buttons = new JButton[buttonProperties.length];
 
+			int loadIdx = honest ? -1 : 5;
+			int runIdx = BUTTON_RUN;
+			int clockIdx = BUTTON_CLOCK;
+
 			for (int i = 0; i < buttons.length - 2; i++) {
+				if (honest && i == 5) {
+					continue;
+				}
 				buttons[i] = new JButton(buttonProperties[i].texts[0]);
-				buttons[i].setForeground(buttonColors[0]);
-				buttons[i].setBackground(COLOR_VALUE);
-				setCustomButtonStyle(buttons[i]);
+				DisplayStyles.applyButtonTheme(buttons[i]);
 				buttons[i].setFont(FONT_COURIER_PLAIN_12);
 				buttons[i].setFocusable(false);
 				buttons[i].addActionListener(buttonProperties[i].listener);
 				buttons[i].setCursor(new Cursor(Cursor.HAND_CURSOR));
-				constraints.gridwidth = i == 0 ? 2 : 1;
-				if (i > 0) constraints.gridy = 1;
-				if (i == 2) constraints.gridx = 0;
-				add(buttons[i], constraints);
-				if (i == 2) constraints.gridx += 3;
-				else constraints.gridx++;
-
+				if (honest) {
+					if (i == 0) {
+						constraints.gridx = 0;
+						constraints.gridy = 0;
+						constraints.gridwidth = 2;
+					} else if (i == 1) {
+						constraints.gridx = 0;
+						constraints.gridy = 1;
+						constraints.gridwidth = 1;
+					} else if (i == 2) {
+						constraints.gridx = 1;
+						constraints.gridy = 1;
+						constraints.gridwidth = 1;
+					} else if (i == 3) {
+						constraints.gridx = 3;
+						constraints.gridy = 1;
+						constraints.gridwidth = 1;
+					} else if (i == 4) {
+						constraints.gridx = 4;
+						constraints.gridy = 1;
+						constraints.gridwidth = 1;
+					}
+					add(buttons[i], constraints);
+				} else {
+					constraints.gridwidth = i == 0 ? 2 : 1;
+					if (i > 0) constraints.gridy = 1;
+					if (i == 2) constraints.gridx = 0;
+					add(buttons[i], constraints);
+					if (i == 2) constraints.gridx += 3;
+					else constraints.gridx++;
+				}
 			}
+			constraints.gridwidth = 1;
 			constraints.gridy = 0;
 			constraints.gridx = 3;
 			constraints.fill = GridBagConstraints.NONE;
 			constraints.anchor = GridBagConstraints.CENTER;
-			rbRanStop = new JRadioButton(buttonProperties[6].texts[0]);
+			rbRanStop = new JRadioButton(buttonProperties[runIdx].texts[0]);
 			rbRanStop.setFont(FONT_COURIER_PLAIN_12);
 			rbRanStop.setBackground(COLOR_BACKGROUND_STYLE);
-			rbRanStop.setForeground(Color.WHITE);
+			rbRanStop.setForeground(COLOR_TEXT);
 			rbRanStop.setBorderPainted(false);
-			rbRanStop.addActionListener(buttonProperties[6].listener);
+			rbRanStop.addActionListener(buttonProperties[runIdx].listener);
 			rbRanStop.setCursor(new Cursor(Cursor.HAND_CURSOR));
 			rbRanStop.setFocusPainted(false);
 			rbRanStop.setFocusable(false);
 			add(rbRanStop, constraints);
 			constraints.gridx++;
 
-			rbTact = new JRadioButton((buttonProperties[7].texts[0]));
+			rbTact = new JRadioButton((buttonProperties[clockIdx].texts[0]));
 			rbTact.setFont(FONT_COURIER_PLAIN_12);
 			rbTact.setBackground(COLOR_BACKGROUND_STYLE);
-			rbTact.setForeground(Color.WHITE);
-
+			rbTact.setForeground(COLOR_TEXT);
 			rbTact.setBorderPainted(false);
-			rbTact.addActionListener(buttonProperties[7].listener);
+			rbTact.addActionListener(buttonProperties[clockIdx].listener);
 			rbTact.setCursor(new Cursor(Cursor.HAND_CURSOR));
 			rbTact.setFocusPainted(false);
 			rbTact.setFocusable(false);
 			add(rbTact, constraints);
 
-			constraints.gridx++;
-			constraints.gridwidth = 2;
-			constraints.anchor = GridBagConstraints.CENTER;
-			JLabel dl = getDelayLabel();
-			dl.setPreferredSize(new Dimension(245, 20));
-			add(dl, constraints);
+			if (!honest) {
+				constraints.gridx++;
+				constraints.gridwidth = 2;
+				constraints.anchor = GridBagConstraints.CENTER;
+				JLabel dl = getDelayLabel();
+				dl.setPreferredSize(new Dimension(245, 20));
+				add(dl, constraints);
+			}
+
+			if (!honest) {
+				DisplayStyles.addThemeChangeListener(() -> {
+					buttonColors[0] = COLOR_TEXT;
+					for (int i = 0; i < buttons.length - 2; i++) {
+						if (buttons[i] != null) {
+							DisplayStyles.applyButtonTheme(buttons[i]);
+						}
+					}
+					rbRanStop.setBackground(COLOR_BACKGROUND_STYLE);
+					rbRanStop.setForeground(COLOR_TEXT);
+					rbTact.setBackground(COLOR_BACKGROUND_STYLE);
+					rbTact.setForeground(COLOR_TEXT);
+					if (delayLabel != null) {
+						delayLabel.setForeground(COLOR_TEXT);
+					}
+					repaint();
+				});
+			}
 		}
 	}
 
-	private ResourceBundle res = ResourceBundle.getBundle("ru.ifmo.cs.bcomp.ui.components.loc", Locale.getDefault());
 	private Color[] buttonColors = new Color[]{COLOR_TEXT, COLOR_ACTIVE};
 	private ButtonProperties[] buttonProperties = {
-			new ButtonProperties(new String[] { res.getString("setip") }, new ActionListener() {
+			new ButtonProperties(new String[] { Messages.get("gui.btn.setip") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdEnterAddr();
 				}
 			}),
-			new ButtonProperties( new String[] { res.getString("read") }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.read") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdRead();
 				}
 			}),
-			new ButtonProperties( new String[] { res.getString("write") }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.write") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdWrite();
 				}
 			}),
 
-			new ButtonProperties( new String[] { res.getString("start") }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.start") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdStart();
 				}
 			}),
-			new ButtonProperties( new String[] { res.getString("continue") }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.continue") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdContinue();
 				}
 			}),
-			new ButtonProperties( new String[] { "Загрузить программу..." }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.load_program") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					try {
@@ -165,13 +218,13 @@ public class ComponentManager {
 					}
 				}
 			}),
-			new ButtonProperties( new String[] { res.getString("stop"), res.getString("run") }, new ActionListener() {
+			new ButtonProperties( new String[] { Messages.get("gui.btn.stop"), Messages.get("gui.btn.run") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdInvertRunState();
 				}
 			}),
-			new ButtonProperties(new String[] { res.getString("tick") }, new ActionListener() {
+			new ButtonProperties(new String[] { Messages.get("gui.btn.tick") }, new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
 					cmdInvertClockState();
@@ -271,8 +324,11 @@ public class ComponentManager {
 			@Override
 			protected void setValue(String val) {
 				super.setValue(val);
-				//getRegisterView(IR).setValue(Utils.toBinary(cpu.getRegister(IR).getValue(),(int)input.getRegWidth()));
-				getRegisterView(IR).setValue(String.format("%04X", cpu.getRegister(IR).getValue()));
+				if (DisplayStyles.isHonestMode()) {
+					getRegisterView(IR).setValue(Utils.toBinary(cpu.getRegister(IR).getValue(), (int) input.getRegWidth()));
+				} else {
+					getRegisterView(IR).setValue(String.format("%04X", cpu.getRegister(IR).getValue()));
+				}
 			}
 		};
 		ioctrls = gui.getIOCtrls();
@@ -318,7 +374,7 @@ public class ComponentManager {
 
 		for (Reg reg : Reg.values()) {
 			RegisterView rv = new RegisterView(cpu.getRegister(reg));
-			if (reg == Reg.CR) {
+			if (reg == Reg.CR && !DisplayStyles.isHonestMode()) {
 				rv.setInstructionDecoder(gui.getInstructionDecoder());
 			}
 			regs.put(reg, rv);
@@ -328,10 +384,10 @@ public class ComponentManager {
 		listeners = new SignalListener[]{
 				new SignalListener(regs.get(Reg.AR), WRAR),
 				new SignalListener(regs.get(Reg.DR), WRDR, LOAD),
-				new SignalListener(regs.get(Reg.CR), WRCR, IRQS),
+				new SignalListener(regs.get(Reg.CR), WRCR, INTS),
 				new SignalListener(regs.get(Reg.IP), WRIP),
 				new SignalListener(regs.get(Reg.AC), WRAC, IO),
-				new SignalListener(regs.get(Reg.PS), RDPS, WRPS, SETC, SETV, STNZ, SET_EI, HALT, SET_PROGRAM),
+				new SignalListener(regs.get(Reg.PS), RDPS, WRPS, SETC, SETV, STNZ, SET_EI, HALT, SET_PROGRAM, SET_REQUEST_INTERRUPT),
 				new SignalListener(regs.get(Reg.SP), WRSP),
 				new SignalListener(regs.get(Reg.BR), WRBR)
 
@@ -592,7 +648,7 @@ public class ComponentManager {
 	private void updateDelayLabel() {
 		if (delayLabel != null) {
 			long delay = delayMs;
-			String text = delay == 0 ? "Макс. скорость (F11/F12)" : "Задержка: " + delay + " мс (F11/F12)";
+			String text = delay == 0 ? Messages.get("gui.delay.max") : Messages.format("gui.delay.ms", delay);
 			SwingUtilities.invokeLater(() -> delayLabel.setText(text));
 		}
 	}
@@ -601,7 +657,7 @@ public class ComponentManager {
 		if (delayLabel == null) {
 			delayLabel = new JLabel();
 			delayLabel.setFont(FONT_COURIER_PLAIN_12);
-			delayLabel.setForeground(Color.WHITE);
+			delayLabel.setForeground(COLOR_TEXT);
 			updateDelayLabel();
 		}
 		return delayLabel;
@@ -679,9 +735,5 @@ public class ComponentManager {
 
 	public MemoryView getMem() {
 		return mem;
-	}
-
-	public ResourceBundle getRes() {
-		return res;
 	}
 }

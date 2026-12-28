@@ -32,6 +32,11 @@ public class FlagView extends JComponent  {
         this.title.setBounds(x, y, wight, height);
         this.title.setForeground(COLOR_TEXT);
         add(this.title);
+        DisplayStyles.addThemeChangeListener(() -> {
+            this.title.setForeground(COLOR_TEXT);
+            setBackground(active ? COLOR_TITLE : COLOR_VALUE);
+            repaint();
+        });
     }
     public void setActive(final boolean active){
         SwingUtilities.invokeLater(() -> {

@@ -17,12 +17,23 @@ import static ru.ifmo.cs.bcomp.ui.components.DisplayStyles.*;
  */
 public class BCompComponent extends BorderedComponent {
 	protected JLabel title;
+	private final Color fixedTitleColor;
 
 	 BCompComponent(String title, int ncells, Color color) {
 		super(3 + CELL_HEIGHT * (ncells + 1));
 
+		this.fixedTitleColor = (color == COLOR_TITLE) ? null : color;
 		this.title = addLabel(title, FONT_COURIER_BOLD_18, color);
 		this.title.setForeground(COLOR_TEXT);
+		DisplayStyles.addThemeChangeListener(this::updateTheme);
+	}
+
+	public void updateTheme() {
+		if (title != null) {
+			title.setBackground(fixedTitleColor != null ? fixedTitleColor : COLOR_TITLE);
+			title.setForeground(COLOR_TEXT);
+		}
+		repaint();
 	}
 
 	public BCompComponent(String title, Color colorTitleBG) {
@@ -79,6 +90,7 @@ public class BCompComponent extends BorderedComponent {
 
 	@Override
 	public void paintComponent(Graphics g) {
+		g.setColor(COLOR_TEXT);
 		g.drawLine(1, 26, this.width - 2, 26);
 		g.setColor(DisplayStyles.COLOR_BACKGROUND_STYLE);
 		g.fillRect(0, 0, this.width, this.height);

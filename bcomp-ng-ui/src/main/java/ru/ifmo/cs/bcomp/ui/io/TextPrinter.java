@@ -5,6 +5,7 @@
 package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import javax.swing.text.BadLocationException;
@@ -24,7 +25,7 @@ public class TextPrinter extends OutputDevice {
     private String charset = null;
 
     public TextPrinter(IOCtrl ioctrl) {
-        super(ioctrl, "printer");
+        super(ioctrl, "gui.io.printer");
     }
 
     @Override
@@ -48,13 +49,18 @@ public class TextPrinter extends OutputDevice {
                 charset = (String)source.getSelectedItem();
             }
         });
-        north.add(new JLabel("Кодировка"));
+        north.add(new JLabel(Messages.get("gui.io.printer.charset")));
         north.add(charsetbox);
 
+        if (ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+            north.add(new JLabel(Messages.get("gui.io.printer.delay")));
+        }
         north.add(getSleepSlider());
 
         north.add(getPowerChkBox());
-        north.add(new JLabel("Готовность:"));
+        if (!ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+            north.add(new JLabel(Messages.get("gui.io.flag.tooltip") + ":"));
+        }
         north.add(new FlagIndicator(ioctrl, 30));
 
         content.add(BorderLayout.NORTH, north);

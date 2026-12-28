@@ -4,6 +4,8 @@
 
 package ru.ifmo.cs.bcomp;
 
+import ru.ifmo.cs.components.Messages;
+
 /**
  *
  * @author Dmitry Afanasiev <KOT@MATPOCKuH.Ru>
@@ -17,7 +19,7 @@ public class BasicComp {
 		cpu = new CPU();
 		cpu.startCPU();
 
-		cpu.addDestination(ControlSignal.IRQS,
+		cpu.addDestination(ControlSignal.INTS,
 				(ioctrls[0] = new IOCtrlBasic(0x00, cpu, IOCtrlBasic.TYPE.INPUTOUTPUT,
 						(ioctrls[1] = new IOCtrlBasic(0x02, cpu, IOCtrlBasic.TYPE.OUTPUT,
 								(ioctrls[2] = new IOCtrlBasic(0x04, cpu, IOCtrlBasic.TYPE.INPUT,
@@ -71,15 +73,15 @@ public class BasicComp {
 
 	public void loadProgram(ProgramBinary prog) throws RuntimeException {
 		if (cpu.isLocked())
-			throw new RuntimeException("Операция невозможна: выполняется программа");
+			throw new RuntimeException(Messages.get("engine.busy"));
 		if (!cpu.executeSetAddr(prog.load_address))
-			throw new RuntimeException("Операция прервана: выполняется программа");
+			throw new RuntimeException(Messages.get("engine.aborted"));
 		for (Integer cmd : prog.binary) {
 			if (!cpu.executeWrite(cmd))
-				throw new RuntimeException("Операция прервана: выполняется программа");
+				throw new RuntimeException(Messages.get("engine.aborted"));
 		}
 		if (!cpu.executeSetAddr(prog.start_address))
-			throw new RuntimeException("Операция прервана: выполняется программа");
+			throw new RuntimeException(Messages.get("engine.aborted"));
 	}
 
 	public IOCtrl[] getIOCtrls() {
@@ -92,6 +94,21 @@ public class BasicComp {
 
 	public void stopTimer() {
 		timer.done();
+	}
+
+	public String getVersionBrief() {
+		return new StringBuilder()
+			.append(Version.BUILD_VERSION).append(" #").append(Version.COMMIT_COUNT)
+			.toString();
+	}
+
+	public String getVersionFull() {
+		return new StringBuilder()
+			.append(Version.BUILD_VERSION).append(" #").append(Version.COMMIT_COUNT)
+			.append(" (").append(Version.BRANCH).append(" ")
+			.append(Version.BUILD_TIME).append(" ")
+			.append(Version.COMMIT_ID_DESCRIBE).append(")")
+			.toString();
 	}
 
 /*

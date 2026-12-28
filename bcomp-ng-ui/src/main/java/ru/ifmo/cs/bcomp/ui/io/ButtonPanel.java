@@ -22,8 +22,9 @@ class ButtonPanel extends JPanel {
             JButton button = new JButton();
             addListener(button, i);
             button.setPreferredSize(new Dimension(14, 14));
-            button.setBackground(COLOR_VALUE);
-            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setCustomButtonStyle(button);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(button);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.addThemeChangeListener(() ->
+                    ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(button));
             add(button, constraints);
             constraints.gridx++;
         }

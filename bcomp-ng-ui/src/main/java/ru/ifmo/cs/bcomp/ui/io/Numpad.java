@@ -5,6 +5,7 @@ package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
 import ru.ifmo.cs.components.DataDestination;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -23,10 +24,8 @@ public class Numpad extends IODevice {
             super(title);
 
             this.value = value;
-            setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_VALUE);
-            setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
             setMargin(new java.awt.Insets(0, 0, 0, 0));
-            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setCustomButtonStyle(this);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(this);
 
             addActionListener(new ActionListener() {
                 @Override
@@ -40,13 +39,25 @@ public class Numpad extends IODevice {
     private final NumButton[] buttons = new NumButton[16];
 
     public Numpad(final IOCtrl ioctrl) {
-        super(ioctrl, "numpad");
+        super(ioctrl, "gui.io.numpad");
     }
 
     @Override
     protected Component getContent() {
         final JPanel content = new JPanel(new GridLayout(4, 4, 1, 1));
-        content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+        final boolean honest = ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode();
+        if (!honest) {
+            content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.addThemeChangeListener(() -> {
+                content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getPanelBackground());
+                for (NumButton b : buttons) {
+                    if (b != null) {
+                        ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(b);
+                    }
+                }
+                content.repaint();
+            });
+        }
         content.add(buttons[0] = new NumButton("7", 0x7));
         content.add(buttons[1] = new NumButton("8", 0x8));
         content.add(buttons[2] = new NumButton("9", 0x9));

@@ -4,6 +4,7 @@
 package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -86,10 +87,8 @@ public class Keyboard extends IODevice {
         public SizedButton(final String title, Dimension defaultSize) {
             super(title);
             this.defaultSize = defaultSize;
-            setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_VALUE);
-            setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
             setMargin(new java.awt.Insets(0, 0, 0, 0));
-            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setCustomButtonStyle(this);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(this);
             buttonSetSize(defaultSize);
             allButtons.add(this);
         }
@@ -141,17 +140,22 @@ public class Keyboard extends IODevice {
     }
 
     public Keyboard(final IOCtrl ioctrl) {
-        super(ioctrl, "kbd");
+        super(ioctrl, "gui.io.kbd");
     }
 
     @Override
     protected Component getContent() {
         final JPanel content = new JPanel(new GridLayout(5, 1, 0, 1));
-        content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+        final boolean honest = ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode();
+        if (!honest) {
+            content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+        }
 
         for (int line = 0; line < KEYS.length; line++) {
             JPanel jrow = new JPanel(new FlowLayout(FlowLayout.CENTER, 1, 0));
-            jrow.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+            if (!honest) {
+                jrow.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+            }
             for (int row = 0; row < KEYS[line].length; row++) {
                 if (row == 0) {
                     SizedButton b;
@@ -223,13 +227,24 @@ public class Keyboard extends IODevice {
         }
 
         JPanel jrow = new JPanel(new FlowLayout(FlowLayout.CENTER, 1, 0));
-        jrow.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
-        JLabel readyLabel = new JLabel("Готовность:");
-        readyLabel.setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
-        jrow.add(readyLabel);
+        if (!honest) {
+            jrow.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_BACKGROUND);
+            JLabel readyLabel = new JLabel(Messages.get("gui.io.flag.tooltip") + ":");
+            readyLabel.setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
+            jrow.add(readyLabel);
+            ru.ifmo.cs.bcomp.ui.components.DisplayStyles.addThemeChangeListener(() -> {
+                readyLabel.setForeground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.COLOR_TEXT);
+                content.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getPanelBackground());
+                jrow.setBackground(ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getPanelBackground());
+                for (SizedButton b : allButtons) {
+                    ru.ifmo.cs.bcomp.ui.components.DisplayStyles.applyButtonTheme(b);
+                }
+                content.repaint();
+            });
+        }
         jrow.add(new FlagIndicator(ioctrl, 30));
 
-        SizedButton latrus = new SizedButton("Lat/Рус", new Dimension(120, 30));
+        SizedButton latrus = new SizedButton(Messages.get("gui.io.kbd.latrus"), new Dimension(120, 30));
         latrus.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {

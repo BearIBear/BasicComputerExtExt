@@ -7,10 +7,12 @@ package ru.ifmo.cs.bcomp.ui;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.Charset;
+import java.util.Locale;
 import ru.ifmo.cs.bcomp.BasicComp;
 import ru.ifmo.cs.bcomp.ProgramBinary;
 import ru.ifmo.cs.bcomp.assembler.AsmNg;
 import ru.ifmo.cs.bcomp.assembler.Program;
+import ru.ifmo.cs.components.Messages;
 
 /**
  *
@@ -18,9 +20,10 @@ import ru.ifmo.cs.bcomp.assembler.Program;
  */
 public class BCompApp {
 	public static void main(String[] args) throws Exception {
+		applyLocale();
 		BasicComp bcomp = new BasicComp();
-		String mpname;
 		String app;
+		System.err.println("BCompNG " + bcomp.getVersionFull());
 
 		try {
 			app = System.getProperty("mode", "gui");
@@ -62,13 +65,28 @@ public class BCompApp {
 			bcomp.getCPU().setDebugLevel(Long.parseLong(debuglevel));
 		} catch (Exception e) { }
 
-		if (app.equals("gui")) {
-			GUI gui = new GUI(bcomp);
+		if (app.equals("decoder")) {
+			MicroCodeDecoder mpdecoder = new MicroCodeDecoder(bcomp);
+			mpdecoder.decode();
+			return;
+		}
+
+		bcomp.startTimer();
+
+		if (app.equals("honest")) {
+			ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setHonestMode(true);
+			GUI gui = new GUI(bcomp, false);
 			gui.gui();
 			return;
 		}
 
-		if (app.equals("double")) {
+		if (app.equals("gui") || app.equals("axl")) {
+			GUI gui = new GUI(bcomp, app.equals("axl"));
+			gui.gui();
+			return;
+		}
+
+		if (app.equals("dual") || app.equals("double")) {
 			CLI cli = new CLI(bcomp);
 			Thread cliThread = new Thread(() -> cli.cli(), "BComp-CLI");
 			cliThread.setDaemon(true);
@@ -85,17 +103,21 @@ public class BCompApp {
 			return;
 		}
 
-		if (app.equals("decoder")) {
-			MicroCodeDecoder mpdecoder = new MicroCodeDecoder(bcomp);
-			mpdecoder.decode();
-			return;
-		}
-
 		if (app.equals("nightmare")) {
 			Nightmare nightmare = new Nightmare(bcomp);
 			return;
 		}
 
 		System.err.println("Invalid mode selected");
+	}
+
+	private static void applyLocale() {
+		String lang = System.getProperty("locale");
+		if (lang == null || lang.isEmpty()) {
+			return;
+		}
+		Locale locale = Locale.forLanguageTag(lang.replace('_', '-'));
+		Locale.setDefault(locale);
+		Messages.setLocale(locale);
 	}
 }

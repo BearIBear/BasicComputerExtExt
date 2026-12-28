@@ -67,15 +67,20 @@ public class AsmNg {
     private BCompNGParser parser;
     private AssemblerAntlrErrorStrategy errHandler;
     private HashMap<String, Label> labels;
+    private TreeMap<Integer, Label> globalLabelsByAddress;
     private HashMap<Integer, MemoryWord> memory;
     private List<String> errors;
     private List<String> warnings;
     private Integer lastOrgAddress = null;
+    private int sourceLine = 0; // for generation debug information
+    private HashMap<Integer, Integer> lineInfo; // address -> sourceline information
 
     protected AsmNg(CodePointCharStream program) {
         this.program = program;
         labels = new HashMap<String, Label>();
         memory = new HashMap<Integer, MemoryWord>();
+        lineInfo = new HashMap<Integer, Integer>();
+        globalLabelsByAddress = new TreeMap<Integer, Label>();
         //
         lexer = new BCompNGLexer(program);
         tokens = new CommonTokenStream(lexer);
@@ -129,9 +134,15 @@ public class AsmNg {
         ParseTreeWalker walker = new ParseTreeWalker();
         BCompNGListener fp = new BCompNGBaseListener() {
             private Integer address = BASE_ADDRESS;
+            private Label curLbl = null;
 
             @Override
             public void enterLine(LineContext ctx) {
+                sourceLine++;
+                // make sure that we do not omit empty line
+                if (ctx != null && ctx.start != null) {
+                    sourceLine = ctx.start.getLine();
+                }
                 //verbose output for debug only
                 //System.out.println("sourceline = "+ctx.getText());
             }
@@ -142,11 +153,17 @@ public class AsmNg {
                 Label label = null;
                 if (LCtx != null) {
                     String labelname = LCtx.label().getText();
+                    if (labelname.startsWith(".") && curLbl != null)
+                        labelname = curLbl.name + labelname;
                     label = labels.get(labelname);
                 }
                 InstructionContext ICtx = ctx.instruction();
                 if (ICtx != null) {
                     TerminalNode t = getTerminalNode(ICtx);
+                    if (t == null) {
+                        reportAndRecoverFromError(new AssemblerException(formatError("First pass", "internal error: TerminalNode occasionally is null"), parser, ICtx));
+                        return;
+                    }
                     InstructionWord i = new InstructionWord();
                     Instruction instr = instructionByParserType(t.getSymbol().getType());
                     if (instr == null) {
@@ -172,7 +189,10 @@ public class AsmNg {
                         AddressingMode am = new AddressingMode();
                         i.operand = am;
                         //make String copy. Do not remove new String(..)
-                        i.operand.reference = new String(ICtx.label().getText());
+                        String ref = new String(ICtx.label().getText());
+                        if (ref.startsWith(".") && curLbl != null)
+                            ref = curLbl.name + ref;
+                        i.operand.reference = ref;
                     }
                     if (instr.type == Instruction.Type.IO) {
                         AssemblerException ae = new AssemblerException(formatError("First pass", "device or vector shall be valid number"), parser, ICtx);
@@ -183,13 +203,14 @@ public class AsmNg {
                         if (nc == null) {
                             reportAndRecoverFromError(ae);return;
                         }
-                        Integer devnum = parseIntFromNumberContext(nc);
+                        Integer devnum = parseIntFromNumberContext(nc, parser);
                         if (devnum == null) {
                             reportAndRecoverFromError(ae);return;
                         }
                         i.device = devnum;
                     }
                     memory.put(i.address, i);
+                    lineInfo.put(i.address, sourceLine);
                     address++;
                 }
             }
@@ -201,7 +222,7 @@ public class AsmNg {
                 //parse direct numbers
                 NumberContext nc = ctx.number();
                 if (nc != null) {
-                    Integer i = parseIntFromNumberContext(nc);
+                    Integer i = parseIntFromNumberContext(nc, parser);
                     m.value = i;
                 }
                 //undefined number will assume to 0
@@ -210,7 +231,10 @@ public class AsmNg {
                 }
                 LabelContext lc = ctx.label();
                 if (lc != null) {
-                    m.value_addr_reference = new String(lc.getText());
+                    String labelname = new String(lc.getText());
+                    if (labelname.startsWith(".") && curLbl != null)
+                        labelname = curLbl.name + labelname;
+                    m.value_addr_reference = labelname;
                 }
                 //find out label if one and set it up to the first WORD
                 if (ctx.getParent().getParent() instanceof WordDirectiveContext) {
@@ -218,7 +242,10 @@ public class AsmNg {
                     //if label exsist in line
                     if (wdctx.lbl() != null) {
                         //look for this label address
-                        Label l = labels.get(wdctx.lbl().label().getText());
+                        String labelname = wdctx.lbl().label().getText();
+                        if (labelname.startsWith(".") && curLbl != null)
+                            labelname = curLbl.name + labelname;
+                        Label l = labels.get(labelname);
                         if (l != null) {
                             // if label points to this first word instruction
                             if (l.address == address) {
@@ -229,7 +256,7 @@ public class AsmNg {
                 }
                 DupArgumentContext dactx = ctx.dupArgument();
                 if (dactx != null) {
-                    Integer count = parseIntFromNumberContext(dactx.count().number());
+                    Integer count = parseIntFromNumberContext(dactx.count().number(), parser);
                     if (count <= 1) {
                         //throw new RuntimeException("Internal error: count should be greater than 1");
                         reportError(new AssemblerException(formatError("First pass", "DUP count should be greater than 1"), parser, dactx));
@@ -238,7 +265,7 @@ public class AsmNg {
                     WordArgumentContext what = dactx.wordArgument();
                     int whatnum = 0;
                     if (!"?".equals(what.getText())) {
-                        whatnum = parseIntFromNumberContext(what.number());
+                        whatnum = parseIntFromNumberContext(what.number(), parser);
                     }
                     //System.out.println("DUP="+count+" of "+whatnum);
                     for (int mm = 1; mm < count; mm++) {
@@ -246,11 +273,13 @@ public class AsmNg {
                         dupm.address = address++;
                         dupm.value = whatnum;
                         memory.put(dupm.address, dupm);
+                        lineInfo.put(dupm.address, sourceLine);
                     }
                     return;
                 }
 
                 memory.put(m.address, m);
+                lineInfo.put(m.address, sourceLine);
 
                 //System.out.println("WORD value = "+i);
                 address++;
@@ -260,24 +289,45 @@ public class AsmNg {
             public void exitLbl(LblContext ctx) {
                 Label lab = new Label();
                 //make String copy. Do not remove new String(..)
-                lab.name = new String(ctx.label().getText());
+                lab.name = new String(ctx.label().getText().trim());
+
+                if (lab.name.startsWith(".")) {
+                    if (curLbl == null) {
+                        reportAndRecoverFromError(
+                                new AssemblerException(formatError("First pass", "defining local label " + lab.name + " without global label"),
+                                        parser, ctx));
+                        return;
+                    }
+                    lab.parent = curLbl;
+                }
+
                 lab.address = address;
-                if (labels.containsKey(lab.name)) {
-                    reportAndRecoverFromError(new AssemblerException(formatError("First pass", "already defined label " + lab.name), parser, ctx));
+                if (labels.containsKey(lab.getFullName())) {
+                    reportAndRecoverFromError(new AssemblerException(formatError("First pass", "already defined label " + lab.getFullName()), parser, ctx));
                     return;
                 }
-                if ("START".equalsIgnoreCase(lab.name)) {
+
+                if (!lab.name.startsWith(".")) {
+                    curLbl = lab;
+                    globalLabelsByAddress.put(address, curLbl);
+                }
+
+                if ("START".equalsIgnoreCase(lab.name) || "НАЧАЛО".equalsIgnoreCase(lab.name) || "ЕДУ".equalsIgnoreCase(lab.name)) {
                     labels.put(lab.name, lab);
                     lab.name = "START";
                 }
-                labels.put(lab.name, lab);
+                labels.put(lab.getFullName(), lab);
                 //System.out.println(lab);
             }
 
             @Override
             public void exitOrgAddress(OrgAddressContext ctx) {
+                if (ctx.address() == null || ctx.address().number() == null) {
+                    reportAndRecoverFromError(new AssemblerException(formatError("First pass", "ORG address is empty or invalid"), parser, ctx));
+                    return;
+                }
                 NumberContext n = ctx.address().number();
-                Integer i = parseIntFromNumberContext(n);
+                Integer i = parseIntFromNumberContext(n, parser);
                 if (i == null) {
                     reportAndRecoverFromError(new AssemblerException(formatError("First pass", "ORG address is empty or invalid"), parser, ctx));
                     return;
@@ -362,10 +412,11 @@ public class AsmNg {
         prog.binary = binary;
         prog.labels = labels;
         prog.content = memory;
+        prog.lineInfo = lineInfo;
         return prog;
     }
 
-    private static Integer parseIntFromNumberContext(NumberContext nc) {
+    private static Integer parseIntFromNumberContext(NumberContext nc, Parser parser) {
         Integer number = null;
         String text = null;
         if (nc.DECIMAL() != null) {
@@ -373,6 +424,7 @@ public class AsmNg {
             text = text.replaceAll("0[dD]", "");
             //System.out.println(text);
             number = Integer.parseInt(text);
+            return number;
         }
         if (nc.HEX() != null) {
             text = nc.HEX().getText();
@@ -380,8 +432,9 @@ public class AsmNg {
             text = text.replaceAll("(0[xX])|[hH]", "");
             //System.out.println(text);
             number = Integer.parseInt(text, 16);
+            return number;
         }
-        return number;
+        throw new AssemblerException("Could not recognize valid number while parsing " + nc.getText() + " operand", parser);
     }
 
     private static TerminalNode getTerminalNode(ParseTree p) {
@@ -575,7 +628,7 @@ public class AsmNg {
                 am.addressation = AddressingMode.AddressingType.DIRECT_ABSOLUTE;
                 DirectAbsoluteContext dactx = octx.directAbsolute();
                 if (dactx.address() != null) {
-                    am.number = parseIntFromNumberContext(dactx.address().number());
+                    am.number = parseIntFromNumberContext(dactx.address().number(), parser);
                 }
                 if (dactx.label() != null) {
                     am.reference = referenceByLabelContext(dactx.label());
@@ -595,7 +648,7 @@ public class AsmNg {
                 break;
             case BCompNGParser.RULE_displacementSP:
                 am.addressation = AddressingMode.AddressingType.DISPLACEMENT_SP;
-                am.number = parseIntFromNumberContext(octx.displacementSP().number());
+                am.number = parseIntFromNumberContext(octx.displacementSP().number(), parser);
                 break;
             case BCompNGParser.RULE_directRelative:
                 am.addressation = AddressingMode.AddressingType.DIRECT_RELATIVE;
@@ -603,7 +656,7 @@ public class AsmNg {
                 break;
             case BCompNGParser.RULE_directLoad:
                 am.addressation = AddressingMode.AddressingType.DIRECT_LOAD;
-                am.number = parseIntFromNumberContext(octx.directLoad().number());
+                am.number = parseIntFromNumberContext(octx.directLoad().number(), parser);
                 break;
             default:
                 throw new AssemblerException(formatError("Internal error", "wrong OperandContext while parsing addressing mode"),parser);
@@ -631,10 +684,20 @@ public class AsmNg {
                     num = iw.operand.number;
                 }
                 if (iw.operand.reference != null) {
-                    if (!labels.containsKey(iw.operand.reference)) {
+                    Label l = null;
+                    if (iw.operand.reference.startsWith(".")) {
+                        Integer key = globalLabelsByAddress.floorKey(iw.address);
+                        if (key != null) {
+                            Label globalLabel = globalLabelsByAddress.get(key);
+                            l = labels.get(globalLabel.name + iw.operand.reference);
+                        }
+                    } else {
+                        l = labels.get(iw.operand.reference);
+                    }
+                    if (l == null) {
                         reportError(new AssemblerException(formatError("Second pass", "label reference "+iw.operand.reference+" not found"),parser));
                     } else {
-                        num = labels.get(iw.operand.reference).address;
+                        num = l.address;
                     }
                 }
                 if ((num > MemoryWord.MAX_ADDRESS) || (num < 0)) {
@@ -690,12 +753,19 @@ public class AsmNg {
         if (iw.operand.reference != null) {
             reference = iw.operand.reference;
         }
-        if (!labels.containsKey(reference)) {
+        if (reference != null && reference.startsWith(".")) {
+            Integer key = globalLabelsByAddress.floorKey(iw.address);
+            if (key != null) {
+                Label global = globalLabelsByAddress.get(key);
+                reference = global.name + reference;
+            }
+        }
+        Label l = labels.get(reference);
+        if (l == null) {
             AssemblerException ae = new AssemblerException(formatError("Second pass", "label reference "+reference+" not found"),parser);
             reportError(ae);
             return 0;
         }
-        Label l = labels.get(reference);
         l.referenced = true;
         num = l.address - iw.address - 1; //-1 to fix impact of fetch cycle
         if (num > 127 || num < -128) {
@@ -732,7 +802,10 @@ class AsmNGErrorListener extends BaseErrorListener {
     @Override
     public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine, String msg, RecognitionException e) {
         StringBuilder sb = new StringBuilder();
-        String symbol = offendingSymbol.toString();
+        String symbol = "none";
+        if (offendingSymbol != null) {
+            symbol = offendingSymbol.toString();
+        }
         if (offendingSymbol instanceof org.antlr.v4.runtime.Token) {
             symbol = ((org.antlr.v4.runtime.Token) offendingSymbol).getText();
         }

@@ -6,6 +6,7 @@ package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
 import ru.ifmo.cs.components.DataDestination;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -29,7 +30,7 @@ class FlagIndicator extends JComponent {
         setMaximumSize(DIMS);
         setPreferredSize(DIMS);
         setSize(DIMS);
-        setToolTipText("Готовность");
+        setToolTipText(Messages.get("gui.io.flag.tooltip"));
 
         ioctrl.addDestination(ioctrl.getRegisters()[1], new DataDestination() {
             @Override

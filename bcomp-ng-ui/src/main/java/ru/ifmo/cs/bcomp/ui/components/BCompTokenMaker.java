@@ -43,9 +43,9 @@ public class BCompTokenMaker extends AbstractTokenMaker {
      *  so bare identifiers in operand position are treated as label refs. */
     private boolean afterInstruction;
 
-    /** Pattern to find label definitions (e.g. "HELLO:" at start or after whitespace). */
+    /** Pattern to find label definitions (e.g. "HELLO:" or ".loop:" at start or after whitespace). */
     private static final Pattern LABEL_PATTERN =
-            Pattern.compile("(?m)^\\s*([A-Za-z_\u0400-\u04FF][A-Za-z0-9_.\u0400-\u04FF]*)\\s*:");
+            Pattern.compile("(?m)^\\s*([A-Za-z_.\u0400-\u04FF][A-Za-z0-9_.\u0400-\u04FF]*)\\s*:");
 
     /** Set of currently known label names (case-sensitive, updated from document). */
     private static volatile Set<String> knownLabels = Collections.emptySet();
@@ -142,10 +142,16 @@ public class BCompTokenMaker extends AbstractTokenMaker {
         tokenMap.put("END",  Token.PREPROCESSOR);
         tokenMap.put("DUP",  Token.PREPROCESSOR);
         tokenMap.put("DUPLICATE", Token.PREPROCESSOR);
+        tokenMap.put("\u041d\u0410\u0427",           Token.PREPROCESSOR); // НАЧ
+        tokenMap.put("\u0421\u041b\u041e\u0412\u041e", Token.PREPROCESSOR); // СЛОВО
+        tokenMap.put("\u041a\u041e\u041d",           Token.PREPROCESSOR); // КОН
+        tokenMap.put("\u041f\u041e\u0412\u0422",     Token.PREPROCESSOR); // ПОВТ
 
         // --- Registers (DATA_TYPE) ---
         tokenMap.put("SP",   Token.DATA_TYPE);
         tokenMap.put("IP",   Token.DATA_TYPE);
+        tokenMap.put("\u0423\u0421", Token.DATA_TYPE); // УС (SP)
+        tokenMap.put("\u0421\u041a", Token.DATA_TYPE); // СК (IP)
 
         // --- Russian mnemonics for address instructions ---
         tokenMap.put("\u0418",                             Token.RESERVED_WORD); // И  (AND)
@@ -154,6 +160,7 @@ public class BCompTokenMaker extends AbstractTokenMaker {
         tokenMap.put("\u041f\u041b\u042e\u0421\u0421",     Token.RESERVED_WORD); // ПЛЮСС (ADC)
         tokenMap.put("\u041c\u0418\u041d\u0423\u0421",     Token.RESERVED_WORD); // МИНУС (SUB)
         tokenMap.put("\u0421\u0420\u0410\u0412",           Token.RESERVED_WORD); // СРАВ (CMP)
+        tokenMap.put("\u0427\u0401",                       Token.RESERVED_WORD); // ЧЁ (CMP)
         tokenMap.put("\u041a\u0420\u0423\u0413",           Token.RESERVED_WORD); // КРУГ (LOOP)
         tokenMap.put("\u041d\u042f\u041c",                 Token.RESERVED_WORD); // НЯМ (LD)
         tokenMap.put("\u041e\u0411\u041c\u0415\u041d",     Token.RESERVED_WORD); // ОБМЕН (SWAM)
@@ -175,6 +182,7 @@ public class BCompTokenMaker extends AbstractTokenMaker {
         tokenMap.put("\u0410\u041b\u0415\u0412",           Token.RESERVED_WORD); // АЛЕВ (ASL)
         tokenMap.put("\u0410\u041f\u0420\u0410\u0412",     Token.RESERVED_WORD); // АПРАВ (ASR)
         tokenMap.put("\u0420\u0410\u0421\u0428",           Token.RESERVED_WORD); // РАСШ (SXTB)
+        tokenMap.put("\u0428\u042b\u0420\u042c",           Token.RESERVED_WORD); // ШЫРЬ (SXTB)
         tokenMap.put("\u041d\u0410\u041e\u0411\u041e\u0420\u041e\u0422", Token.RESERVED_WORD); // НАОБОРОТ (SWAB)
         tokenMap.put("\u0423\u0412\u0415\u041b",           Token.RESERVED_WORD); // УВЕЛ (INC)
         tokenMap.put("\u0423\u041c\u0415\u041d",           Token.RESERVED_WORD); // УМЕН (DEC)
@@ -182,19 +190,34 @@ public class BCompTokenMaker extends AbstractTokenMaker {
         tokenMap.put("\u0412\u042b\u041d\u042c",           Token.RESERVED_WORD); // ВЫНЬ (POP)
         tokenMap.put("\u0412\u042b\u041d\u042c\u0424",     Token.RESERVED_WORD); // ВЫНЬФ (POPF)
         tokenMap.put("\u0412\u041e\u0417\u0412\u0420",     Token.RESERVED_WORD); // ВОЗВР (RET)
+        tokenMap.put("\u0412\u0417\u0410\u0414",           Token.RESERVED_WORD); // ВЗАД (RET)
         tokenMap.put("\u0412\u041e\u0417\u0412\u0420\u041f", Token.RESERVED_WORD); // ВОЗВРП (IRET)
+        tokenMap.put("\u0412\u0417\u0410\u0414\u041f",     Token.RESERVED_WORD); // ВЗАДП (IRET)
         tokenMap.put("\u0421\u0423\u041d\u042c",           Token.RESERVED_WORD); // СУНЬ (PUSH)
         tokenMap.put("\u0421\u0423\u041d\u042c\u0424",     Token.RESERVED_WORD); // СУНЬФ (PUSHF)
         tokenMap.put("\u041c\u0415\u041d\u042c",           Token.RESERVED_WORD); // МЕНЬ (SWAP)
 
         // --- Russian mnemonics for branch ---
-        tokenMap.put("\u0411\u042f\u041a\u0410",           Token.RESERVED_WORD_2); // БЯКА (BEQ)
+        tokenMap.put("\u0411\u042f\u041a\u0410",                 Token.RESERVED_WORD_2); // БЯКА (BEQ)
+        tokenMap.put("\u0411\u041d\u0415\u041a\u0410",           Token.RESERVED_WORD_2); // БНЕКА (BNE)
+        tokenMap.put("\u0411\u041c\u0418\u041d\u0423\u0421",     Token.RESERVED_WORD_2); // БМИНУС (BMI)
+        tokenMap.put("\u0411\u041f\u041b\u042e\u0421",           Token.RESERVED_WORD_2); // БПЛЮС (BPL)
+        tokenMap.put("\u0411\u0415\u0426",                       Token.RESERVED_WORD_2); // БЕЦ (BCS)
+        tokenMap.put("\u0411\u041d\u0415\u0426",                 Token.RESERVED_WORD_2); // БНЕЦ (BCC)
+        tokenMap.put("\u0411\u041e\u0412\u0415\u0420",           Token.RESERVED_WORD_2); // БОВЕР (BVS)
+        tokenMap.put("\u0411\u041d\u0415\u041e\u0412\u0415\u0420", Token.RESERVED_WORD_2); // БНЕОВЕР (BVC)
+        tokenMap.put("\u0411\u041c\u0415\u041d\u042c",           Token.RESERVED_WORD_2); // БМЕНЬ (BLT)
+        tokenMap.put("\u0411\u041d\u0415\u041c\u0415\u041d\u042c", Token.RESERVED_WORD_2); // БНЕМЕНЬ (BGE)
+        tokenMap.put("\u0411\u0420",                             Token.RESERVED_WORD_2); // БР (BR)
+        tokenMap.put("\u0411\u0420\u0420\u0420",                 Token.RESERVED_WORD_2); // БРРР (BR)
 
         // --- Russian mnemonics for I/O ---
         tokenMap.put("\u041d\u0418\u0417\u042f",           Token.FUNCTION); // НИЗЯ (DI)
         tokenMap.put("\u041b\u042c\u0417\u042f",           Token.FUNCTION); // ЛЬЗЯ (EI)
         tokenMap.put("\u0412\u0412\u041e\u0414",           Token.FUNCTION); // ВВОД (IN)
+        tokenMap.put("\u0421\u042e\u0414\u0410",           Token.FUNCTION); // СЮДА (IN)
         tokenMap.put("\u0412\u042b\u0412\u041e\u0414",     Token.FUNCTION); // ВЫВОД (OUT)
+        tokenMap.put("\u0422\u0423\u0414\u0410",           Token.FUNCTION); // ТУДА (OUT)
         tokenMap.put("\u041f\u0420\u0415\u0420",           Token.FUNCTION); // ПРЕР (INT)
 
         return tokenMap;
@@ -244,7 +267,7 @@ public class BCompTokenMaker extends AbstractTokenMaker {
     }
 
     private boolean isIdentifierStartChar(char c) {
-        return RSyntaxUtilities.isLetter(c) || c == '_'
+        return RSyntaxUtilities.isLetter(c) || c == '_' || c == '.'
                 || (c >= '\u0400' && c <= '\u04FF');
     }
 

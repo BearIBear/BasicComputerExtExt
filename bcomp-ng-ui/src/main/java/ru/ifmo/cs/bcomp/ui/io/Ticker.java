@@ -4,6 +4,7 @@
 package ru.ifmo.cs.bcomp.ui.io;
 
 import ru.ifmo.cs.bcomp.IOCtrl;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import java.awt.*;
@@ -60,7 +61,7 @@ public class Ticker extends OutputDevice {
     }
 
     public Ticker(IOCtrl ioctrl) {
-        super(ioctrl, "ticker");
+        super(ioctrl, "gui.io.ticker");
 
         Arrays.fill(elements, 0);
     }
@@ -74,7 +75,9 @@ public class Ticker extends OutputDevice {
         JPanel north = new JPanel(new FlowLayout(FlowLayout.LEFT));
         north.add(getSleepSlider());
         north.add(getPowerChkBox());
-        north.add(new JLabel("Готовность:"));
+        if (!ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+            north.add(new JLabel(Messages.get("gui.io.flag.tooltip") + ":"));
+        }
         north.add(new FlagIndicator(ioctrl, 30));
         content.add(BorderLayout.NORTH, north);
 

@@ -14,6 +14,7 @@ import ru.ifmo.cs.bcomp.ProgramBinary;
 import ru.ifmo.cs.bcomp.assembler.AsmNg;
 import ru.ifmo.cs.bcomp.assembler.Program;
 import ru.ifmo.cs.bcomp.ui.GUI;
+import ru.ifmo.cs.components.Messages;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -58,13 +59,7 @@ public class AssemblerView extends BCompPanel implements ActionListener {
 		text.setForeground(COLOR_TEXT);
 		RTextScrollPane  scroll = new RTextScrollPane(text);
 		pane.add(scroll,BorderLayout.CENTER);
-		Theme theme = null;
-		try {
-			theme = Theme.load(DisplayStyles.class.getClassLoader().getResourceAsStream("dark.xml"));
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		theme.apply(text);
+		applyEditorTheme(DisplayStyles.isDarkTheme());
 
 		// Keep the label registry updated so label references are highlighted
 		text.getDocument().addDocumentListener(new DocumentListener() {
@@ -78,25 +73,24 @@ public class AssemblerView extends BCompPanel implements ActionListener {
 			@Override public void changedUpdate(DocumentEvent e) { update(); }
 		});
 
-		JButton button = new JButton(cmanager.getRes().getString("compile"));
-		button.setForeground(COLOR_TEXT);
-		button.setBackground(COLOR_VALUE);
-		setCustomButtonStyle(button);
+		JButton button = new JButton(Messages.get("gui.app.compile"));
+		DisplayStyles.applyButtonTheme(button);
 		button.setFont(FONT_COURIER_PLAIN_12);
 		button.setFocusable(false);
 		button.addActionListener(this);
 		JPanel buttonpane = new JPanel();
-		//buttonpane.applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
+		buttonpane.setBackground(COLOR_BACKGROUND);
 		buttonpane.add(button);
-		//button.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
 		pane.add(buttonpane,BorderLayout.PAGE_START);
 		errorarea = new JTextArea();
 		//errorarea.setRows(3);
 		errorarea.setEditable(false);
-		errorarea.setBackground(COLOR_BACKGROUND);
+		errorarea.setBackground(DisplayStyles.isDarkTheme() ? COLOR_BACKGROUND : Color.WHITE);
 		errorarea.setForeground(COLOR_TEXT);
+		errorarea.setCaretColor(COLOR_TEXT);
 		JScrollPane errscroll = new JScrollPane(errorarea);
 		errscroll.setBackground(COLOR_BACKGROUND);
+		errscroll.getViewport().setBackground(DisplayStyles.isDarkTheme() ? COLOR_BACKGROUND : Color.WHITE);
 		pane.add(errscroll,BorderLayout.SOUTH);
 
 		JSplitPane splitpane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pane, errscroll);
@@ -110,6 +104,39 @@ public class AssemblerView extends BCompPanel implements ActionListener {
 		});
 		add(splitpane);
 
+		DisplayStyles.addThemeChangeListener(() -> {
+			boolean dark = DisplayStyles.isDarkTheme();
+			pane.setBackground(COLOR_BACKGROUND);
+			buttonpane.setBackground(COLOR_BACKGROUND);
+			DisplayStyles.applyButtonTheme(button);
+			Color areaBg = dark ? COLOR_BACKGROUND : Color.WHITE;
+			errorarea.setBackground(areaBg);
+			errorarea.setForeground(COLOR_TEXT);
+			errorarea.setCaretColor(COLOR_TEXT);
+			errscroll.setBackground(COLOR_BACKGROUND);
+			errscroll.getViewport().setBackground(areaBg);
+			applyEditorTheme(dark);
+			repaint();
+		});
+	}
+
+	private void applyEditorTheme(boolean dark) {
+		try {
+			String resource = dark ? "dark.xml" : "org/fife/ui/rsyntaxtextarea/themes/default.xml";
+			Theme theme = Theme.load(DisplayStyles.class.getClassLoader().getResourceAsStream(resource));
+			if (theme != null) {
+				theme.apply(text);
+			}
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		if (dark) {
+			text.setBackground(COLOR_BACKGROUND);
+			text.setForeground(COLOR_TEXT);
+		} else {
+			text.setBackground(Color.WHITE);
+			text.setForeground(Color.BLACK);
+		}
 	}
 
 	@Override
@@ -122,11 +149,11 @@ public class AssemblerView extends BCompPanel implements ActionListener {
 
 	@Override
 	public String getPanelName() {
-		return cmanager.getRes().getString("assembler");
+		return Messages.get("gui.app.assembler");
 	}
 
 	private void showError(String msg) {
-		JOptionPane.showMessageDialog(gui, msg, cmanager.getRes().getString("error"), JOptionPane.ERROR_MESSAGE);
+		JOptionPane.showMessageDialog(gui, msg, Messages.get("gui.app.error"), JOptionPane.ERROR_MESSAGE);
 	}
 
 	@Override
@@ -137,7 +164,7 @@ public class AssemblerView extends BCompPanel implements ActionListener {
 	@Override
 	public void actionPerformed(ActionEvent e) {
 		if (cpu.isLocked()) {
-			showError(cmanager.getRes().getString("stopRunning"));
+			showError(Messages.get("gui.app.stop_running"));
 			return;
 		}
 

@@ -21,6 +21,16 @@ public class ActiveBitView extends BCompComponent {
 
 		setBounds(x, y, getValueWidth(2, true));
 		value.setBounds(1, 1, width - 2, CELL_HEIGHT);
+		updateTheme();
+	}
+
+	@Override
+	public void updateTheme() {
+		super.updateTheme();
+		if (value != null) {
+			value.setBackground(DisplayStyles.COLOR_VALUE);
+			value.setForeground(DisplayStyles.COLOR_TEXT);
+		}
 	}
 	protected void setBounds(int x, int y, int wight){
 		setBounds(x,y,this.width=wight,height);

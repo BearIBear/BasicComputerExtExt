@@ -48,7 +48,7 @@ public class MicrocommandsView extends BCompPanel {
         updateTimer.setRepeats(false);
         table.setBackground(DisplayStyles.COLOR_BACKGROUND);
         table.setForeground(DisplayStyles.COLOR_TEXT);
-        table.setGridColor(new Color(50, 60, 70));
+        table.setGridColor(DisplayStyles.COLOR_GRID);
         table.setRowHeight(22);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setBackground(DisplayStyles.COLOR_TITLE);
@@ -84,6 +84,17 @@ public class MicrocommandsView extends BCompPanel {
         scrollPane.getViewport().setBackground(DisplayStyles.COLOR_BACKGROUND);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         add(scrollPane, BorderLayout.CENTER);
+
+        DisplayStyles.addThemeChangeListener(() -> {
+            Color bg = DisplayStyles.isDarkTheme() ? DisplayStyles.COLOR_BACKGROUND : Color.WHITE;
+            table.setBackground(bg);
+            table.setForeground(DisplayStyles.COLOR_TEXT);
+            table.setGridColor(DisplayStyles.COLOR_GRID);
+            table.getTableHeader().setBackground(DisplayStyles.COLOR_TITLE);
+            table.getTableHeader().setForeground(DisplayStyles.COLOR_TEXT);
+            scrollPane.getViewport().setBackground(bg);
+            table.repaint();
+        });
 
         // Context Menu (RMB popup menu)
         JPopupMenu popupMenu = new JPopupMenu();
@@ -335,14 +346,14 @@ public class MicrocommandsView extends BCompPanel {
             c.setFont(fontPlain);
 
             if (row == currentMP) {
-                c.setBackground(new Color(25, 89, 101));
-                c.setForeground(Color.WHITE);
+                c.setBackground(DisplayStyles.COLOR_VALUE);
+                c.setForeground(DisplayStyles.COLOR_TEXT);
                 c.setFont(fontBold);
             } else if (isSelected) {
                 c.setBackground(table.getSelectionBackground());
                 c.setForeground(table.getSelectionForeground());
             } else {
-                c.setBackground(DisplayStyles.COLOR_BACKGROUND);
+                c.setBackground(DisplayStyles.isDarkTheme() ? DisplayStyles.COLOR_BACKGROUND : Color.WHITE);
                 c.setForeground(DisplayStyles.COLOR_TEXT);
             }
 

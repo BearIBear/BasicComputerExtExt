@@ -8,8 +8,7 @@ import ru.ifmo.cs.bcomp.IOCtrl;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Locale;
-import java.util.ResourceBundle;
+import ru.ifmo.cs.components.Messages;
 
 /**
  *
@@ -19,12 +18,15 @@ public abstract class IODevice {
 	protected final IOCtrl ioctrl;
 	protected final String title;
 	private JFrame frame = null;
-	private ResourceBundle res = ResourceBundle.getBundle("ru.ifmo.cs.bcomp.ui.components.loc", Locale.getDefault());
-
-
-	public IODevice(final IOCtrl ioctrl, final String title) {
+	public IODevice(final IOCtrl ioctrl, final String titleKey) {
 		this.ioctrl = ioctrl;
-		this.title = res.getString(title);
+		if (ru.ifmo.cs.bcomp.ui.components.DisplayStyles.isHonestMode()) {
+			String origKey = titleKey + ".orig";
+			String origVal = Messages.get(origKey);
+			this.title = origVal.equals(origKey) ? Messages.get(titleKey) : origVal;
+		} else {
+			this.title = Messages.get(titleKey);
+		}
 	}
 
 	protected abstract Component getContent();
@@ -43,9 +45,5 @@ public abstract class IODevice {
 
 	public JFrame getFrame() {
 		return frame;
-	}
-
-	public ResourceBundle getRes() {
-		return res;
 	}
 }

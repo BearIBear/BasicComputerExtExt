@@ -10,13 +10,11 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.*;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 
 public class DebugView extends BCompPanel implements ActionListener {
     private final Memory memory;
     private final CPU cpu;
-    private Field memoryArray;
 
     private Component dumpComponent;
     private Component watchesComponent;
@@ -71,21 +69,14 @@ public class DebugView extends BCompPanel implements ActionListener {
             }
         });
 
-        try {
-            this.memoryArray = Memory.class.getDeclaredField("memory");
-            memoryArray.setAccessible(true);
+        this.dumpMemory();
+        this.dumpComponent = renderDumpComponent();
+        this.watchesComponent = renderWatchesComponent();
+        // TODO: add breakpoints
+//        this.breakpointsComponent = renderBreakpointsComponent();
 
-            this.dumpMemory();
-            this.dumpComponent = renderDumpComponent();
-            this.watchesComponent = renderWatchesComponent();
-            // TODO: add breakpoints
-//            this.breakpointsComponent = renderBreakpointsComponent();
-
-            setLayout(new BorderLayout());
-            add(renderMainComponent());
-        } catch (NoSuchFieldException e) {
-            e.printStackTrace();
-        }
+        setLayout(new BorderLayout());
+        add(renderMainComponent());
     }
 
     private Component renderMainComponent() {
@@ -303,11 +294,7 @@ public class DebugView extends BCompPanel implements ActionListener {
 
     // Full memory dump can take a long time
     private void dumpMemory() {
-        try {
-            this.dump = (long[]) memoryArray.get(this.memory);
-        } catch (IllegalAccessException e) {
-            e.printStackTrace();
-        }
+        this.dump = this.memory.getRawMemory();
     }
 
 

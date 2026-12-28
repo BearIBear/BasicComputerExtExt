@@ -19,20 +19,31 @@ public class InputRegisterView extends RegisterView {
 	private final ComponentManager cmanager;
 	private final Register reg;
 	private final ActiveBitView activeBitView;
+	private final boolean hexMode;
 	private boolean active = false;
 	private int regWidth;
 	private int bitno;
 	private int formattedWidth;
 
 	public InputRegisterView(ComponentManager cmgr, Register reg) {
+		this(cmgr, reg, !DisplayStyles.isHonestMode());
+	}
+
+	public InputRegisterView(ComponentManager cmgr, Register reg, boolean hexMode) {
 		super(reg, COLOR_TITLE);
 
 		this.cmanager = cmgr;
 		this.reg = reg;
+		this.hexMode = hexMode;
 		activeBitView = cmanager.getActiveBit();
 
-		bitno = 0;
-		formattedWidth = Utils.getBinaryWidth(4);
+		if (hexMode) {
+			bitno = 0;
+			formattedWidth = Utils.getBinaryWidth(4);
+		} else {
+			bitno = (regWidth = (int) reg.width) - 1;
+			formattedWidth = Utils.getBinaryWidth(regWidth);
+		}
 
 
 
@@ -74,7 +85,9 @@ public class InputRegisterView extends RegisterView {
 						break;
 
 					case KeyEvent.VK_UP:
-						//invertBit();
+						if (!hexMode) {
+							invertBit();
+						}
 						break;
 
 					case KeyEvent.VK_0:
@@ -89,67 +102,67 @@ public class InputRegisterView extends RegisterView {
 
 					case KeyEvent.VK_2:
 					case KeyEvent.VK_NUMPAD2:
-						setBit(2);
+						if (hexMode) setBit(2); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_3:
 					case KeyEvent.VK_NUMPAD3:
-						setBit(3);
+						if (hexMode) setBit(3); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_4:
 					case KeyEvent.VK_NUMPAD4:
-						setBit(4);
+						if (hexMode) setBit(4); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_5:
 					case KeyEvent.VK_NUMPAD5:
-						setBit(5);
+						if (hexMode) setBit(5); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_6:
 					case KeyEvent.VK_NUMPAD6:
-						setBit(6);
+						if (hexMode) setBit(6); else cmanager.keyPressed(e);
 						break;
 
 
 					case KeyEvent.VK_7:
 					case KeyEvent.VK_NUMPAD7:
-						setBit(7);
+						if (hexMode) setBit(7); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_8:
 					case KeyEvent.VK_NUMPAD8:
-						setBit(8);
+						if (hexMode) setBit(8); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_9:
 					case KeyEvent.VK_NUMPAD9:
-						setBit(9);
+						if (hexMode) setBit(9); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_A:
-						setBit(0xA);
+						if (hexMode) setBit(0xA); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_B:
-						setBit(0xB);
+						if (hexMode) setBit(0xB); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_C:
-						setBit(0xC);
+						if (hexMode) setBit(0xC); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_D:
-						setBit(0xD);
+						if (hexMode) setBit(0xD); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_E:
-						setBit(0xE);
+						if (hexMode) setBit(0xE); else cmanager.keyPressed(e);
 						break;
 
 					case KeyEvent.VK_F:
-						setBit(0xF);
+						if (hexMode) setBit(0xF); else cmanager.keyPressed(e);
 						break;
 
 					default:
@@ -158,23 +171,25 @@ public class InputRegisterView extends RegisterView {
 			}
 		});
 
-		/*value.addMouseListener(new MouseAdapter() {
-			@Override
-			public void mouseClicked(MouseEvent e) {
-				if (!value.isFocusOwner())
-					reqFocus();
+		if (!hexMode) {
+			value.addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					if (!value.isFocusOwner())
+						reqFocus();
 
-				int bitno = Utils.getBitNo(e.getX(), e.getX() > value.getWidth() / 2 ? formattedWidth - 1 : formattedWidth, FONT_COURIER_BOLD_21_WIDTH);
+					int clickedBit = Utils.getBitNo(e.getX(), e.getX() > value.getWidth() / 2 ? formattedWidth - 1 : formattedWidth, FONT_COURIER_BOLD_21_WIDTH);
 
-				if (bitno < 0)
-					return;
+					if (clickedBit < 0)
+						return;
 
-				setActiveBit(bitno);
+					setActiveBit(clickedBit);
 
-				if (e.getClickCount() > 1)
-					invertBit();
-			}
-		});*/
+					if (e.getClickCount() > 1)
+						invertBit();
+				}
+			});
+		}
 	}
 
 	private void setActiveBit(int bitno) {
@@ -183,12 +198,13 @@ public class InputRegisterView extends RegisterView {
 	}
 
 	private void moveLeft() {
-		//JOptionPane.showMessageDialog(null, regWidth, "", JOptionPane.INFORMATION_MESSAGE);
-		setActiveBit((bitno + 1) % 4);
+		int max = hexMode ? 4 : regWidth;
+		setActiveBit((bitno + 1) % max);
 	}
 
 	private void moveRight() {
-		setActiveBit((bitno == 0 ? 4 : bitno) - 1);
+		int max = hexMode ? 4 : regWidth;
+		setActiveBit((bitno == 0 ? max : bitno) - 1);
 	}
 
 	private void invertBit() {
@@ -197,26 +213,39 @@ public class InputRegisterView extends RegisterView {
 	}
 
 	private void setBit(int value) {
-		reg.setNibble(value, bitno);
-		//reg.setValue(value,1,bitno);
+		if (hexMode) {
+			reg.setNibble(value, bitno);
+		} else {
+			reg.setValue(value, 1, bitno);
+		}
 		moveRight();
 	}
 
 	@Override
 	public void setValue() {
-		if (active) {
-			String hex16Chars = String.format("%04X", reg.getValue());
-			StringBuilder str = new StringBuilder(HTML + hex16Chars + HTML_END);
+		if (hexMode) {
+			if (active) {
+				String hex16Chars = String.format("%04X", reg.getValue());
+				StringBuilder str = new StringBuilder(HTML + hex16Chars + HTML_END);
 
-			int pos = 6 + formattedWidth - Utils.getBinaryWidth(bitno + 1);
-			str.insert(pos + 1, COLOR_END);
-			str.insert(pos, COLOR_ACTIVE_BIT);
-			setValue(str.toString());
-
-			//cmanager.getRegisterView(Reg.IR).setValue(String.format("%04X", reg.getValue()));
+				int pos = 6 + formattedWidth - Utils.getBinaryWidth(bitno + 1);
+				str.insert(pos + 1, COLOR_END);
+				str.insert(pos, COLOR_ACTIVE_BIT);
+				setValue(str.toString());
+			} else {
+				String hex16Chars = String.format("%04X", reg.getValue());
+				super.setValue(HTML + hex16Chars + HTML_END);
+			}
 		} else {
-			String hex16Chars = String.format("%04X", reg.getValue());
-			super.setValue(HTML + hex16Chars + HTML_END);
+			if (active) {
+				StringBuilder str = new StringBuilder(HTML + Utils.toBinary((int) reg.getValue(), regWidth) + HTML_END);
+				int pos = 6 + formattedWidth - Utils.getBinaryWidth(bitno + 1);
+				str.insert(pos + 1, COLOR_END);
+				str.insert(pos, COLOR_ACTIVE_BIT);
+				setValue(str.toString());
+			} else {
+				super.setValue();
+			}
 		}
 	}
 
