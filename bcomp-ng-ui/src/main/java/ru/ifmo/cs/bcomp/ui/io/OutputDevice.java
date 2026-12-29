@@ -53,7 +53,7 @@ public abstract class OutputDevice extends IODevice {
         panel.add(delayLabel);
 
         final JSlider slider = new JSlider(JSlider.HORIZONTAL, 0, 10000, (int)sleeptime);
-        slider.setPreferredSize(new Dimension(200, 45));
+        slider.setPreferredSize(new Dimension(200, 50));
         slider.setMajorTickSpacing(2500);
         slider.setMinorTickSpacing(500);
         slider.setPaintTicks(true);
@@ -65,7 +65,7 @@ public abstract class OutputDevice extends IODevice {
         labelTable.put(7500, new JLabel("7500"));
         labelTable.put(10000, new JLabel("10000"));
 
-        Font labelFont = new Font("Arial", Font.PLAIN, 10);
+        Font labelFont = ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getUiFont(Font.PLAIN, 10f);
         for (JLabel label : labelTable.values()) {
             label.setFont(labelFont);
         }

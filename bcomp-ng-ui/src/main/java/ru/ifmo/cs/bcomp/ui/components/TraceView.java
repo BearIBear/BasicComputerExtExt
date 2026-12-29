@@ -18,7 +18,8 @@ import java.awt.event.ActionListener;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.FileWriter;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -377,20 +378,11 @@ public class TraceView extends BCompPanel implements ActionListener {
                         file = new File(file.getParentFile(), file.getName() + ".csv");
                     }
                     try {
-                        BufferedWriter writer = null;
-                        try {
-                            writer = new BufferedWriter(new FileWriter(file));
-                            writer.write('\ufeff');
-                            String csvData;
-                            synchronized (stringRegsCsv) {
-                                csvData = stringRegsCsv.toString();
-                            }
-                            writer.write(csvData);
-                        } finally {
-                            if (writer != null) {
-                                writer.close();
-                            }
+                        String csvData;
+                        synchronized (stringRegsCsv) {
+                            csvData = stringRegsCsv.toString();
                         }
+                        exportToCsv(csvData, file);
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
@@ -512,7 +504,15 @@ public class TraceView extends BCompPanel implements ActionListener {
 
     }
 
-    private void exportToXlsx(String csvData, File file) throws Exception {
+    static void exportToCsv(String csvData, File file) throws IOException {
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            writer.write('\ufeff');
+            writer.write(csvData);
+        }
+    }
+
+    static void exportToXlsx(String csvData, File file) throws Exception {
         List<String[]> data = new ArrayList<>();
         String[] lines = csvData.split("\n");
         for (String line : lines) {
@@ -624,7 +624,7 @@ public class TraceView extends BCompPanel implements ActionListener {
         }
     }
 
-    private String getColName(int col) {
+    static String getColName(int col) {
         StringBuilder sb = new StringBuilder();
         while (col >= 0) {
             sb.insert(0, (char) ('A' + (col % 26)));
@@ -633,7 +633,7 @@ public class TraceView extends BCompPanel implements ActionListener {
         return sb.toString();
     }
 
-    private String escapeXml(String s) {
+    static String escapeXml(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;")
                 .replace("<", "&lt;")

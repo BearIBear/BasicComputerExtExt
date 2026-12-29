@@ -23,7 +23,7 @@ import java.util.List;
  *
  * @author Dmitry Afanasiev <KOT@MATPOCKuH.Ru>
  */
-public class GUI extends JApplet {
+public class GUI extends JPanel {
 	private ComponentManager cmanager;
 	private JTabbedPane tabs;
 	private ActivateblePanel activePanel = null;
@@ -38,6 +38,7 @@ public class GUI extends JApplet {
 	}
 
 	public GUI(BasicComp bcomp, boolean axlEnabled) {
+		super(new BorderLayout());
 		this.bcomp = bcomp;
 		this.cpu = bcomp.getCPU();
 		this.axlEnabled = axlEnabled;
@@ -52,7 +53,6 @@ public class GUI extends JApplet {
 		}
 	}
 
-	@Override
 	public void init() {
 		boolean honest = DisplayStyles.isHonestMode();
 		cmanager = new ComponentManager(this);
@@ -128,17 +128,18 @@ public class GUI extends JApplet {
 			tabs.addTab(pane.getPanelName(), pane);
 		}
 
-		add(tabs);
+		if (!honest) {
+			add(createThemeBar(), BorderLayout.NORTH);
+		}
+		add(tabs, BorderLayout.CENTER);
 	}
 
-	@Override
 	public void start() {
 		cmanager.switchFocus();
 	}
 
-	private JMenuBar createThemeMenuBar() {
-		JMenuBar bar = new JMenuBar();
-		bar.add(Box.createHorizontalGlue());
+	private JPanel createThemeBar() {
+		JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 3));
 		JButton themeBtn = new JButton();
 		themeBtn.setFont(DisplayStyles.FONT_COURIER_PLAIN_12);
 		themeBtn.setFocusable(false);
@@ -158,6 +159,7 @@ public class GUI extends JApplet {
 	}
 
 	public void gui() throws Exception {
+		DisplayStyles.initLookAndFeel();
 		boolean honest = DisplayStyles.isHonestMode();
 		String title = honest
 				? "BCompNG " + bcomp.getVersionBrief()
@@ -167,13 +169,25 @@ public class GUI extends JApplet {
 		frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		frame.getContentPane().add(this);
 		init();
-		if (!honest) {
-			frame.setJMenuBar(createThemeMenuBar());
-		}
 		frame.pack();
 
+		Dimension packed = frame.getSize();
+		try {
+			Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+			int initW = Math.min(packed.width, usable.width);
+			int initH = Math.min(packed.height, usable.height);
+			if (initW != packed.width || initH != packed.height) {
+				frame.setSize(initW, initH);
+			}
+			int minW = Math.max(400, Math.min(packed.width, (int) (usable.width * 0.9)));
+			int minH = Math.max(300, Math.min(packed.height, (int) (usable.height * 0.9)));
+			frame.setMinimumSize(new Dimension(minW, minH));
+		} catch (HeadlessException ignored) {
+			frame.setMinimumSize(packed);
+		}
+
+		frame.setLocationRelativeTo(null);
 		frame.setVisible(true);
-		frame.setMinimumSize(frame.getSize());
 		start();
 	}
 

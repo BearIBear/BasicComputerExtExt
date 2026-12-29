@@ -8,10 +8,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.Charset;
 import java.util.Locale;
+import javax.swing.SwingUtilities;
 import ru.ifmo.cs.bcomp.BasicComp;
 import ru.ifmo.cs.bcomp.ProgramBinary;
 import ru.ifmo.cs.bcomp.assembler.AsmNg;
 import ru.ifmo.cs.bcomp.assembler.Program;
+import ru.ifmo.cs.bcomp.ui.components.DisplayStyles;
 import ru.ifmo.cs.components.Messages;
 
 /**
@@ -74,15 +76,13 @@ public class BCompApp {
 		bcomp.startTimer();
 
 		if (app.equals("honest")) {
-			ru.ifmo.cs.bcomp.ui.components.DisplayStyles.setHonestMode(true);
-			GUI gui = new GUI(bcomp, false);
-			gui.gui();
+			DisplayStyles.setHonestMode(true);
+			launchGuiOnEdt(bcomp, false);
 			return;
 		}
 
 		if (app.equals("gui") || app.equals("axl")) {
-			GUI gui = new GUI(bcomp, app.equals("axl"));
-			gui.gui();
+			launchGuiOnEdt(bcomp, app.equals("axl"));
 			return;
 		}
 
@@ -92,8 +92,7 @@ public class BCompApp {
 			cliThread.setDaemon(true);
 			cliThread.start();
 
-			GUI gui = new GUI(bcomp);
-			gui.gui();
+			launchGuiOnEdt(bcomp, false);
 			return;
 		}
 
@@ -104,11 +103,26 @@ public class BCompApp {
 		}
 
 		if (app.equals("nightmare")) {
-			Nightmare nightmare = new Nightmare(bcomp);
+			SwingUtilities.invokeLater(() -> {
+				DisplayStyles.initLookAndFeel();
+				new Nightmare(bcomp);
+			});
 			return;
 		}
 
 		System.err.println("Invalid mode selected");
+	}
+
+	private static void launchGuiOnEdt(BasicComp bcomp, boolean axlEnabled) {
+		SwingUtilities.invokeLater(() -> {
+			try {
+				DisplayStyles.initLookAndFeel();
+				GUI gui = new GUI(bcomp, axlEnabled);
+				gui.gui();
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		});
 	}
 
 	private static void applyLocale() {

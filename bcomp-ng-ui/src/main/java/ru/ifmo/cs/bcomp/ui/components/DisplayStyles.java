@@ -13,6 +13,7 @@ import ru.ifmo.cs.components.Utils;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.font.FontRenderContext;
+import java.io.InputStream;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -44,16 +45,33 @@ public class DisplayStyles {
     private static Font fontBold;
 
     static {
-
         try {
-            fontPlain = Font.createFont(Font.TRUETYPE_FONT, DisplayStyles.class.getClassLoader().getResourceAsStream("Roboto-Regular.ttf"));
-            fontBold = Font.createFont(Font.TRUETYPE_FONT, DisplayStyles.class.getClassLoader().getResourceAsStream("Roboto-Medium.ttf"));
+            ClassLoader cl = DisplayStyles.class.getClassLoader();
+            try (InputStream plainIn = cl.getResourceAsStream("Roboto-Regular.ttf");
+                 InputStream boldIn = cl.getResourceAsStream("Roboto-Medium.ttf")) {
+                fontPlain = Font.createFont(Font.TRUETYPE_FONT, plainIn);
+                fontBold = Font.createFont(Font.TRUETYPE_FONT, boldIn);
+            }
+            try {
+                GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+                ge.registerFont(fontPlain);
+                ge.registerFont(fontBold);
+            } catch (Throwable ignored) {
+            }
         } catch (Exception ex) {
             ex.printStackTrace();
-            fontPlain = new Font("Courier New", Font.PLAIN, 24);
-            fontBold = new Font("Courier New", Font.BOLD, 24);
-
+            fontPlain = new Font(Font.MONOSPACED, Font.PLAIN, 24);
+            fontBold = new Font(Font.MONOSPACED, Font.BOLD, 24);
         }
+    }
+
+    public static Font getUiFont(int style, float size) {
+        Font base = (style & Font.BOLD) != 0 ? fontBold : fontPlain;
+        return base.deriveFont(style, size);
+    }
+
+    public static Font getMonoFont(int style, int size) {
+        return new Font(Font.MONOSPACED, style, size);
     }
 
     //public static final Font FONT_COURIER_PLAIN_12 = new Font("Courier New", Font.PLAIN, 12);
@@ -159,6 +177,32 @@ public class DisplayStyles {
 
     public static boolean isMac() {
         return System.getProperty("os.name", "").toLowerCase().contains("mac");
+    }
+
+    public static boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase().contains("win");
+    }
+
+    public static boolean isAquaLaf() {
+        LookAndFeel laf = UIManager.getLookAndFeel();
+        if (laf == null || laf.getID() == null) {
+            return false;
+        }
+        return laf.getID().toLowerCase().contains("aqua");
+    }
+
+    public static boolean isMenuShortcutDown(java.awt.event.KeyEvent e) {
+        return e.isControlDown() || (isMac() && e.isMetaDown());
+    }
+
+    public static void initLookAndFeel() {
+        if (System.getProperty("swing.defaultlaf") != null) {
+            return;
+        }
+        try {
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+        } catch (Exception ignored) {
+        }
     }
 
     public static Dimension getPaneSize() {
@@ -333,23 +377,23 @@ public class DisplayStyles {
 
 
     public static void setCustomButtonStyle(javax.swing.AbstractButton button) {
-        if (isMac()) {
+        if (honestMode) {
+            if (isAquaLaf()) {
+                button.putClientProperty("JButton.buttonType", "square");
+            }
+            return;
+        }
+        if (isAquaLaf()) {
             button.setBorderPainted(false);
             button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
             button.putClientProperty("JButton.buttonType", "square");
-        }
-        if (honestMode) {
-            button.setOpaque(isMac());
-            return;
         }
         button.setOpaque(true);
     }
 
     public static void applyButtonTheme(javax.swing.AbstractButton button) {
         if (honestMode) {
-            if (isMac()) {
-                button.setBorderPainted(false);
-                button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+            if (isAquaLaf()) {
                 button.putClientProperty("JButton.buttonType", "square");
             }
             return;
@@ -363,7 +407,7 @@ public class DisplayStyles {
             button.setForeground(COLOR_TEXT);
             button.setOpaque(false);
         }
-        if (isMac()) {
+        if (isAquaLaf()) {
             button.setBorderPainted(false);
             button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
             button.putClientProperty("JButton.buttonType", "square");

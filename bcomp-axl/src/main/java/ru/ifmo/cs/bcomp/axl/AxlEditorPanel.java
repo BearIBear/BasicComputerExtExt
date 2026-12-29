@@ -15,7 +15,9 @@ import javax.swing.JTextArea;
 import javax.swing.JTextPane;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
+import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.BadLocationException;
@@ -157,7 +159,8 @@ public final class AxlEditorPanel extends JPanel {
     }
 
     public void applyTheme(boolean dark) {
-        boolean isMac = System.getProperty("os.name", "").toLowerCase().contains("mac");
+        LookAndFeel laf = UIManager.getLookAndFeel();
+        boolean isAqua = laf != null && laf.getID() != null && laf.getID().toLowerCase().contains("aqua");
         if (dark) {
             Color bg = new Color(30, 39, 46);
             Color panelBg = new Color(30, 39, 46);
@@ -197,8 +200,8 @@ public final class AxlEditorPanel extends JPanel {
             outBorder.setTitleColor(Color.WHITE);
             lineNumberView.setColors(gutterBg, gutterFg);
 
-            styleButton(compile, btnBg, Color.WHITE, true, isMac);
-            styleButton(load, btnBg, Color.WHITE, true, isMac);
+            styleButton(compile, btnBg, Color.WHITE, true, isAqua);
+            styleButton(load, btnBg, Color.WHITE, true, isAqua);
         } else {
             StyleConstants.setForeground(stDefault, new Color(0x1A1A1A));
             StyleConstants.setForeground(stKeyword, new Color(0x0033B3));
@@ -230,17 +233,17 @@ public final class AxlEditorPanel extends JPanel {
             outBorder.setTitleColor(Color.BLACK);
             lineNumberView.setColors(new Color(0xF0F0F0), new Color(0x808080));
 
-            styleButton(compile, null, Color.BLACK, false, isMac);
-            styleButton(load, null, Color.BLACK, false, isMac);
+            styleButton(compile, null, Color.BLACK, false, isAqua);
+            styleButton(load, null, Color.BLACK, false, isAqua);
         }
         scheduleHighlight();
         repaint();
     }
 
-    private static void styleButton(JButton b, Color bg, Color fg, boolean dark, boolean isMac) {
+    private static void styleButton(JButton b, Color bg, Color fg, boolean dark, boolean isAqua) {
         b.setBackground(bg);
         b.setForeground(fg);
-        if (isMac) {
+        if (isAqua) {
             b.setBorderPainted(false);
             b.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
             b.putClientProperty("JButton.buttonType", "square");

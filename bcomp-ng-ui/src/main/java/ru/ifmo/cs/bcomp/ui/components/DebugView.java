@@ -32,7 +32,7 @@ public class DebugView extends BCompPanel implements ActionListener {
     private JScrollPane watchesScrollPane;
 
 
-    private final Font font = new Font("Roboto", Font.PLAIN, 24);
+    private final Font font = DisplayStyles.getUiFont(Font.PLAIN, 24f);
 
     public DebugView(GUI gui) {
         super(gui.getComponentManager(), null, null);
@@ -76,12 +76,26 @@ public class DebugView extends BCompPanel implements ActionListener {
 //        this.breakpointsComponent = renderBreakpointsComponent();
 
         setLayout(new BorderLayout());
+        setBackground(DisplayStyles.COLOR_BACKGROUND);
         add(renderMainComponent());
+
+        DisplayStyles.addThemeChangeListener(() -> {
+            saveScrollPositions();
+            setBackground(DisplayStyles.COLOR_BACKGROUND);
+            this.dumpComponent = renderDumpComponent();
+            this.watchesComponent = renderWatchesComponent();
+            this.removeAll();
+            this.add(renderMainComponent());
+            revalidate();
+            repaint();
+            restoreScrollPositions();
+        });
     }
 
     private Component renderMainComponent() {
         JPanel main = new JPanel();
         main.setLayout(new GridBagLayout());
+        main.setBackground(DisplayStyles.COLOR_BACKGROUND);
 
         GridBagConstraints c = new GridBagConstraints();
         c.fill = GridBagConstraints.BOTH;
@@ -110,12 +124,18 @@ public class DebugView extends BCompPanel implements ActionListener {
     }
 
     private Component renderDumpComponent() {
+        boolean dark = DisplayStyles.isDarkTheme();
+        Color listBg = dark ? DisplayStyles.COLOR_BACKGROUND : Color.WHITE;
+        Color fg = DisplayStyles.COLOR_TEXT;
+
         JPanel dump = new JPanel();
+        dump.setBackground(DisplayStyles.COLOR_BACKGROUND);
 
         dump.setLayout(new BorderLayout());
 
         JLabel panelLabel = new JLabel("Memory dump", SwingConstants.CENTER);
         panelLabel.setFont(this.font.deriveFont(Font.BOLD));
+        panelLabel.setForeground(fg);
         dump.add(panelLabel, BorderLayout.PAGE_START);
 
         String[] humanReadableDump = new String[this.dump.length];
@@ -126,17 +146,27 @@ public class DebugView extends BCompPanel implements ActionListener {
 
         JList<String> cells = new JList<>(humanReadableDump);
         cells.setFont(this.font);
+        cells.setBackground(listBg);
+        cells.setForeground(fg);
         cells.setLayoutOrientation(JList.VERTICAL_WRAP);
         cells.setVisibleRowCount(this.getHeight() / (int) (getFontMetrics(this.font).getHeight() * 1.2));
 
         this.dumpScrollPane = new JScrollPane(cells);
+        this.dumpScrollPane.setBackground(DisplayStyles.COLOR_BACKGROUND);
+        this.dumpScrollPane.getViewport().setBackground(listBg);
         dump.add(this.dumpScrollPane);
 
         return dump;
     }
 
     private Component renderWatchesComponent() {
+        boolean dark = DisplayStyles.isDarkTheme();
+        Color listBg = dark ? DisplayStyles.COLOR_BACKGROUND : Color.WHITE;
+        Color fg = DisplayStyles.COLOR_TEXT;
+        Color placeholderFg = dark ? new Color(160, 175, 185) : Color.GRAY;
+
         JPanel watches = new JPanel();
+        watches.setBackground(DisplayStyles.COLOR_BACKGROUND);
         watches.setLayout(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -145,14 +175,17 @@ public class DebugView extends BCompPanel implements ActionListener {
 
         JLabel panelLabel = new JLabel("Watches", SwingConstants.CENTER);
         panelLabel.setFont(this.font.deriveFont(Font.BOLD));
+        panelLabel.setForeground(fg);
         c.fill = GridBagConstraints.BOTH;
         c.gridy = 0;
         watches.add(panelLabel, c);
 
         JPanel buttons = new JPanel();
+        buttons.setBackground(DisplayStyles.COLOR_BACKGROUND);
         buttons.setLayout(new GridLayout());
 
         JButton addWatch = new JButton("+");
+        DisplayStyles.applyButtonTheme(addWatch);
         addWatch.setEnabled(false);
         addWatch.setFocusable(false);   // Magic: this line makes the button work every time
         addWatch.addActionListener(actionEvent -> {
@@ -165,6 +198,7 @@ public class DebugView extends BCompPanel implements ActionListener {
         });
 
         JButton removeWatch = new JButton("-");
+        DisplayStyles.applyButtonTheme(removeWatch);
         removeWatch.setEnabled(false);
         removeWatch.addActionListener(actionEvent -> {
             saveScrollPositions();
@@ -177,6 +211,8 @@ public class DebugView extends BCompPanel implements ActionListener {
 
         String addressFieldPlaceholder = "Address";
         JFormattedTextField addressField = new JFormattedTextField(addressFieldPlaceholder);
+        addressField.setBackground(listBg);
+        addressField.setCaretColor(fg);
         addressField.getDocument().addDocumentListener(new DocumentListener() {
             void handleNewValue() {
                 try {
@@ -202,20 +238,20 @@ public class DebugView extends BCompPanel implements ActionListener {
                 handleNewValue();
             }
         });
-        addressField.setForeground(Color.GRAY);
+        addressField.setForeground(placeholderFg);
         addressField.addFocusListener(new FocusListener() {
             @Override
             public void focusGained(FocusEvent e) {
                 if (addressField.getText().equals(addressFieldPlaceholder)) {
                     addressField.setText("");
-                    addressField.setForeground(Color.BLACK);
+                    addressField.setForeground(DisplayStyles.COLOR_TEXT);
                 }
             }
 
             @Override
             public void focusLost(FocusEvent e) {
                 if (addressField.getText().isEmpty()) {
-                    addressField.setForeground(Color.GRAY);
+                    addressField.setForeground(DisplayStyles.isDarkTheme() ? new Color(160, 175, 185) : Color.GRAY);
                     addressField.setText(addressFieldPlaceholder);
                 }
             }
@@ -246,6 +282,8 @@ public class DebugView extends BCompPanel implements ActionListener {
 
         JList<String> watchesList = new JList<>(humanReadableWatches.toArray(new String[]{}));
         watchesList.setFont(this.font);
+        watchesList.setBackground(listBg);
+        watchesList.setForeground(fg);
         watchesList.addMouseListener(new MouseListener() {
             @Override
             public void mouseClicked(MouseEvent mouseEvent) {
@@ -276,6 +314,8 @@ public class DebugView extends BCompPanel implements ActionListener {
         c.weighty = 1;
         c.gridy = 2;
         this.watchesScrollPane = new JScrollPane(watchesList);
+        this.watchesScrollPane.setBackground(DisplayStyles.COLOR_BACKGROUND);
+        this.watchesScrollPane.getViewport().setBackground(listBg);
         watches.add(this.watchesScrollPane, c);
 
         return watches;

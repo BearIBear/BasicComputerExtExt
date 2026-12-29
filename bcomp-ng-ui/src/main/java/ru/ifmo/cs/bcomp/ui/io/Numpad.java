@@ -89,7 +89,7 @@ public class Numpad extends IODevice {
             public void componentResized(java.awt.event.ComponentEvent e) {
                 int buttonHeight = buttons[0].getHeight();
                 int fontSize = Math.max(12, buttonHeight / 3);
-                Font buttonFont = new Font("Courier New", Font.PLAIN, fontSize);
+                Font buttonFont = ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getMonoFont(Font.PLAIN, fontSize);
                 for (NumButton button : buttons) {
                     if (button != null) {
                         button.setFont(buttonFont);

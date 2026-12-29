@@ -53,7 +53,7 @@ public class MicrocommandsView extends BCompPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setBackground(DisplayStyles.COLOR_TITLE);
         table.getTableHeader().setForeground(DisplayStyles.COLOR_TEXT);
-        table.getTableHeader().setFont(new Font("Roboto", Font.BOLD, 12));
+        table.getTableHeader().setFont(DisplayStyles.getUiFont(Font.BOLD, 12f));
 
         MicrocommandsCellRenderer renderer = new MicrocommandsCellRenderer();
         for (int i = 0; i < table.getColumnCount(); i++) {
@@ -335,8 +335,8 @@ public class MicrocommandsView extends BCompPanel {
     }
 
     private class MicrocommandsCellRenderer extends DefaultTableCellRenderer {
-        private final Font fontPlain = new Font("Courier New", Font.PLAIN, 12);
-        private final Font fontBold = new Font("Courier New", Font.BOLD, 12);
+        private final Font fontPlain = DisplayStyles.getMonoFont(Font.PLAIN, 12);
+        private final Font fontBold = DisplayStyles.getMonoFont(Font.BOLD, 12);
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,

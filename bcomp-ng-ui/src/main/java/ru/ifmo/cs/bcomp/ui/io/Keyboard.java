@@ -287,7 +287,7 @@ public class Keyboard extends IODevice {
                 double scaleY = H / 155.0;
                 double scale = Math.max(0.5, Math.min(scaleX, scaleY));
 
-                Font buttonFont = new Font("Courier New", Font.PLAIN, (int)(12 * scale));
+                Font buttonFont = ru.ifmo.cs.bcomp.ui.components.DisplayStyles.getMonoFont(Font.PLAIN, Math.max(8, (int) (12 * scale)));
 
                 for (SizedButton b : allButtons) {
                     int newW = (int)(b.defaultSize.width * scale);

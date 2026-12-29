@@ -126,5 +126,38 @@ public class AsmNgTest {
         assertEquals(Instruction.BCC.opcode | 0xFA, (int) prog.content.get(0x15).value); // BLO -> BCC (C=0)
         assertEquals(Instruction.BCS.opcode | 0xF9, (int) prog.content.get(0x16).value); // BHIS -> BCS (C=1)
     }
+
+    @Test
+    public void testLocalLabelsAndRussianMnemonics() {
+        AsmNg ruAsm = new AsmNg(
+                "ORG 0x10\n" +
+                "main:\n" +
+                ".loop: УВЕЛ\n" +
+                "УМЕН\n" +
+                "НЕТЬ\n" +
+                "БЯКА .loop\n" +
+                "БОВЕР .loop\n" +
+                "БР .loop\n"
+        );
+        AsmNg enAsm = new AsmNg(
+                "ORG 0x10\n" +
+                "main:\n" +
+                ".loop: INC\n" +
+                "DEC\n" +
+                "NOT\n" +
+                "BEQ .loop\n" +
+                "BVS .loop\n" +
+                "BR .loop\n"
+        );
+        Program ruProg = ruAsm.compile();
+        Program enProg = enAsm.compile();
+        assertTrue("Unexpected Russian asm errors: " + ruAsm.getErrors(), ruAsm.getErrors().isEmpty());
+        assertTrue("Unexpected English asm errors: " + enAsm.getErrors(), enAsm.getErrors().isEmpty());
+        assertEquals(enProg.content.size(), ruProg.content.size());
+        for (int addr = 0x10; addr < 0x10 + enProg.content.size(); addr++) {
+            assertEquals("Mismatch at 0x" + Integer.toHexString(addr),
+                    enProg.content.get(addr).value, ruProg.content.get(addr).value);
+        }
+    }
 }
 

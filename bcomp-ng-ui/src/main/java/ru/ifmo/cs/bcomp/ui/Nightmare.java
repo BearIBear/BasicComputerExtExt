@@ -4,6 +4,7 @@
 package ru.ifmo.cs.bcomp.ui;
 
 import ru.ifmo.cs.bcomp.*;
+import ru.ifmo.cs.bcomp.ui.components.DisplayStyles;
 import ru.ifmo.cs.bcomp.ui.io.*;
 import ru.ifmo.cs.components.DataDestination;
 import ru.ifmo.cs.components.Messages;
@@ -28,8 +29,8 @@ public class Nightmare {
 	private static final Color LED_OFF = new Color(128, 128, 128);
 	private static final Color LED_ON = new Color(0, 160, 0);
 	private static final int BIT_RADIUS = 16;
-	private static final Font LABEL_FONT = new Font("Courier New", Font.BOLD, 24);
-	private static final Font HINTS_FONT = new Font("Courier New", Font.BOLD, 14);
+	private static final Font LABEL_FONT = new Font(Font.MONOSPACED, Font.BOLD, 24);
+	private static final Font HINTS_FONT = new Font(Font.MONOSPACED, Font.BOLD, 14);
 	private final long[] delayPeriods = { 0, 1, 5, 10, 25, 50, 100, 1000 };
 	private volatile int currentDelay = 3;
 
@@ -334,7 +335,7 @@ public class Nightmare {
 		frame.addKeyListener(new KeyAdapter() {
 			@Override
 			public void keyPressed(KeyEvent e) {
-				if (e.isControlDown()) {
+				if (DisplayStyles.isMenuShortcutDown(e)) {
 					switch (e.getKeyCode()) {
 						case KeyEvent.VK_Q:
 							System.exit(0);
@@ -518,11 +519,14 @@ public class Nightmare {
 						break;
 
 					case KeyEvent.VK_F11:
+					case KeyEvent.VK_OPEN_BRACKET:
 						currentDelay = (currentDelay > 0 ? currentDelay : delayPeriods.length) - 1;
 						break;
 
 					case KeyEvent.VK_F12:
+					case KeyEvent.VK_CLOSE_BRACKET:
 						currentDelay = currentDelay < delayPeriods.length - 1 ? currentDelay + 1 : 0;
+						break;
 				}
 			}
 		});

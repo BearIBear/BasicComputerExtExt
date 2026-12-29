@@ -16,9 +16,11 @@ import javax.swing.filechooser.FileSystemView;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.LockSupport;
 
 import static ru.ifmo.cs.bcomp.ControlSignal.*;
 import static ru.ifmo.cs.bcomp.Reg.IR;
@@ -126,6 +128,7 @@ public class ComponentManager {
 			rbRanStop.setFont(FONT_COURIER_PLAIN_12);
 			rbRanStop.setBackground(COLOR_BACKGROUND_STYLE);
 			rbRanStop.setForeground(COLOR_TEXT);
+			rbRanStop.setOpaque(false);
 			rbRanStop.setBorderPainted(false);
 			rbRanStop.addActionListener(buttonProperties[runIdx].listener);
 			rbRanStop.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -138,6 +141,7 @@ public class ComponentManager {
 			rbTact.setFont(FONT_COURIER_PLAIN_12);
 			rbTact.setBackground(COLOR_BACKGROUND_STYLE);
 			rbTact.setForeground(COLOR_TEXT);
+			rbTact.setOpaque(false);
 			rbTact.setBorderPainted(false);
 			rbTact.addActionListener(buttonProperties[clockIdx].listener);
 			rbTact.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -283,15 +287,27 @@ public class ComponentManager {
 					break;
 
 				case KeyEvent.VK_F11:
+				case KeyEvent.VK_OPEN_BRACKET:
 					cmdPrevDelay();
 					break;
 
 				case KeyEvent.VK_F12:
+				case KeyEvent.VK_CLOSE_BRACKET:
 					cmdNextDelay();
 					break;
 
+				case KeyEvent.VK_MINUS:
+					if (DisplayStyles.isMenuShortcutDown(e))
+						cmdPrevDelay();
+					break;
+
+				case KeyEvent.VK_EQUALS:
+					if (DisplayStyles.isMenuShortcutDown(e))
+						cmdNextDelay();
+					break;
+
 				case KeyEvent.VK_Q:
-					if (e.isControlDown())
+					if (DisplayStyles.isMenuShortcutDown(e))
 						System.exit(0);
 					break;
 			}
@@ -645,18 +661,42 @@ public class ComponentManager {
 	 * sleep+spinwait for longer ones, providing stable timing across all OS.
 	 */
 	private static void preciseDelay(long millis) {
-		long deadlineNanos = System.nanoTime() + millis * 1_000_000L;
-		if (millis > 20) {
-			// For long delays, sleep most of the time to save CPU
-			try {
-				Thread.sleep(millis - 15);
-			} catch (InterruptedException e) {
-				return;
-			}
+		if (millis <= 0) {
+			return;
 		}
-		// Spin-wait for the remaining time for precision
-		while (System.nanoTime() < deadlineNanos) {
-			Thread.yield();
+		long deadlineNanos = System.nanoTime() + millis * 1_000_000L;
+		if (DisplayStyles.isWindows()) {
+			if (millis > 20) {
+				try {
+					Thread.sleep(millis - 15);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+			}
+			while (System.nanoTime() < deadlineNanos) {
+				if (Thread.interrupted()) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+				Thread.yield();
+			}
+		} else {
+			long remaining;
+			while ((remaining = deadlineNanos - System.nanoTime()) > 1_500_000L) {
+				LockSupport.parkNanos(remaining - 1_000_000L);
+				if (Thread.interrupted()) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+			}
+			while (System.nanoTime() < deadlineNanos) {
+				if (Thread.interrupted()) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+				Thread.yield();
+			}
 		}
 	}
 
@@ -686,7 +726,7 @@ public class ComponentManager {
 
 		int returnValue = jfc.showOpenDialog(null);
 		if (returnValue == JFileChooser.APPROVE_OPTION) {
-			try (Scanner file = new Scanner(jfc.getSelectedFile())) {
+			try (Scanner file = new Scanner(jfc.getSelectedFile(), StandardCharsets.UTF_8.name())) {
 				while (file.hasNext()) {
 					String line = file.nextLine().trim();
 					if (line.contains(";")) {
